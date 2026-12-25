@@ -65,7 +65,7 @@ export class Body{
   p.tool={kind:'rake',axis:ax,R:top.clone().addScaledVector(ax,-.05),L:top.clone().addScaledVector(ax,-.62),wr:1,wl:1-att,tip:head};
   if(u>.36&&this.lu<=.36&&att<.3)this.events.push('rake');this.lu=u;p.feet=[V(.15,0,.12),V(-.14,0,-.16)];p.toe=[.25,-.45];p.watch=V(x*.8,.1,.95);return p}
  chopPose(att,dt){ // set the log, both hands on the handle, lift, let the axe fall, settle
-  const T=9.2,HIT=4.42;if(att<.5||(this.ct>2.3&&this.ct<5.2))this.ct=((this.ct??2)+dt)%T;const t=this.ct;
+  const T=9.2,HIT=4.42;if(!(this.ct>=0))this.ct=2;if(att<.5||(this.ct>2.3&&this.ct<5.2))this.ct=((this.ct??2)+dt)%T;const t=this.ct;
   const hold=t<2.1||t>6.6;att=hold?att:0;
   const p=this.base('talk2',this.ping('talk2',.3),.22);p.hips.multiplyScalar(.08);const br=Math.sin(this.t*1.7)*.008;
   const A=track([[0,.10,.93,.20,-.10,-.72,.68],[1.8,.10,.93,.20,-.10,-.72,.68],[2.4,.03,.93,.23,-.03,-.50,.86],[2.8,.02,.95,.25,-.03,-.42,.91],[3.3,.0,1.16,.36,-.16,.40,.62],[3.8,.01,1.52,.27,-.05,.80,-.42],[4.08,.01,1.60,.26,-.02,.86,-.40],[4.24,.0,1.46,.36,0,.72,.62],[HIT,.0,.88,.31,0,-.32,.95,'in'],[4.50,.0,.865,.31,0,-.335,.945],[5.3,.0,.87,.30,0,-.34,.94],[6.1,.05,.90,.24,-.05,-.60,.78],[6.9,.10,.93,.20,-.10,-.72,.68],[T,.10,.93,.20,-.10,-.72,.68]],t);
