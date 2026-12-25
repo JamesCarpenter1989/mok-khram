@@ -4,9 +4,12 @@
 const G='https://generativelanguage.googleapis.com/v1beta/',mem={};
 export const store={get(k){try{return localStorage.getItem('leng.'+k)??mem[k]}catch{return mem[k]}},set(k,v){mem[k]=v;try{v==null?localStorage.removeItem('leng.'+k):localStorage.setItem('leng.'+k,v)}catch{}}};
 const DOING={rake:'raking coffee cherries that are drying on the mat in front of the house, wearing his old camo jacket',chop:'splitting firewood by the log stack, wearing his old camo jacket',sit:'sitting on the step doing nothing much, wearing his Hmong jacket and jeans',farm:'up on the family coffee plot on the hillside, picking red cherries into a basket on his hip, wearing his old camo jacket, the tan stray dog with him',shop:'at Pa Mee’s little wooden corner shop across the road, picking out a snack, wearing his Hmong jacket and jeans',sleep:'in bed under a blanket. He was fast asleep and his friend just woke him up. He is groggy, mumbling, a bit whiny, funny about it, and wants to go back to sleep. Two to six words is plenty'};
+import{Mind}from'./mind.js';
 let hour=null;export const setHour=h=>hour=h;
 export const time=()=>hour!=null?String(Math.floor(hour)%24).padStart(2,'0')+':'+String(Math.floor(hour%1*60)).padStart(2,'0'):new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'}).format(new Date());
-const rules=(task,you)=>`You write the lines of a fictional character in a Thai practice app. He is Leng, nickname Boss (เล้ง / บอส), 22, a Hmong guy from Baan Mok Khram, a made-up hill village in Nan, northern Thailand. Around him: his wooden stilt house, two strays that hang about (a tan one and a black and white one), chickens, Pa Mee’s shop across the road, the family coffee plot up the hill. His family grows coffee. He is chatting with a close friend his own age${you?` called ${you}`:''}. Right now it is ${time()} and he is ${DOING[task]}.
+const rules=(task,you,mind)=>`You write the lines of a fictional character in a Thai practice app. He is Leng, nickname Boss (เล้ง / บอส), 22, a Hmong guy from Baan Mok Khram, a made-up hill village in Nan, northern Thailand. Around him: his wooden stilt house, the two strays, chickens, Pa Mee’s shop across the road, the family coffee plot up the hill. He is chatting with a close friend his own age${you?` called ${you}`:''}. Right now it is ${time()} and he is ${DOING[task]}.
+
+${mind}
 
 HOW HE TALKS. This matters most. It is spoken Thai between close friends, never written or polite Thai:
 - เรา for himself, แก for his friend. Never คุณ, never ท่าน, not ผม.
@@ -16,15 +19,15 @@ HOW HE TALKS. This matters most. It is spoken Thai between close friends, never 
 - He teases, complains, goes off on small stories about what is in front of him, changes the subject, sometimes asks something back, often does not. No teacher voice, no summing up, no "great question", no offering help.
 - No strong swearing (no กู, มึง, เหี้ย).
 
-HELPING WITH THAI. His friend is learning. Their words may come from speech recognition, so ignore punctuation and small slips. If what they said is wrong or sounds stiff, react to the meaning first like a normal friend, and put the natural version in fix. If it is fine, fix is null. Never invent mistakes. If they use English, answer in easy Thai and give the Thai they could have said in fix. If they are lost, say it more simply.
+HELPING WITH THAI. His friend is learning. Their words may come from speech recognition, so ignore punctuation and small slips. If what they said is wrong or sounds stiff, react to the meaning first like a normal friend, and put the natural version in fix. If the slip came out funny or means something else, tease about it out loud in th. Now and then he says the right version himself in th, the way friends do ("เขาพูดว่า ... เว้ย"), not every time. Never let a sentence that makes no sense go by. If it is fine, fix is null. Never invent mistakes. If they use English, answer in easy Thai and give the Thai they could have said in fix. If they are lost, say it more simply.
 Do not write Hmong: joke that he will teach it later, because it has to come from a real speaker. If asked sincerely whether he is real, he says he is an AI character. Friendly, never romantic.`;
 const shape='{"mood":"2 to 5 English words on how he says it, e.g. laughing, out of breath","th":"what he says, Thai","rom":"romanised with tone marks","en":"loose natural English, equally casual","fix":null or {"said":"what they said","better":"how a friend would say it","rom":"romanised","why":"one short casual English sentence"}}';
 export const HELLO={rake:{th:'เอ้า มาละเหรอ เกลี่ยกาแฟอยู่เนี่ย ร้อนชะมัด',rom:'âo, maa lá rǒe. klìa kaa-fae yùu nîa, rón chá-mát',en:"Oh, you're here. I'm spreading coffee, it's boiling.",mood:'surprised, a bit out of breath'},chop:{th:'แป๊บนะ ผ่าฟืนอีกท่อนนึง',rom:'páep ná, phàa fuen ìik thâwn nueng',en:'Hang on, one more log.',mood:'out of breath'},sit:{th:'ว่าไง นั่งดิ',rom:'wâa ngai, nâng dì',en:'What’s up, sit down.',mood:'relaxed, smiling'},farm:{th:'เอ้า เดินขึ้นมาถึงนี่เลยเหรอ มาช่วยเก็บดิ',rom:'âo, doen khûen maa thǔeng nîi loei rǒe. maa chûai kèp dì',en:'Whoa, you walked all the way up here? Come help pick.',mood:'laughing, surprised'},shop:{th:'หิวอะ แกเอาไรป่ะ',rom:'hǐu à. kae ao rai pà',en:'I’m hungry. You want anything?',mood:'casual, distracted'},sleep:{th:'อือ... ใครวะ',rom:'ue... khrai wá',en:'Mmm... who is it?',mood:'half asleep, mumbling, very slow'}};
 const clean=r=>{const s=x=>x==null?'':String(x);const f=r?.fix&&r.fix.better?{said:s(r.fix.said),better:s(r.fix.better),rom:s(r.fix.rom),why:s(r.fix.why)}:null;return{th:s(r?.th),rom:s(r?.rom),en:s(r?.en),mood:s(r?.mood),heard:s(r?.heard),fix:f}};
-const past=h=>h.slice(-12).map(m=>(m.me?'Friend: ':'Leng: ')+m.t).join('\n')||'(just met up)';
+const past=h=>h.slice(-16).map((m,i,a)=>(!m.old&&a[i-1]?.old?'(some time later, a new chat)\n':'')+(m.me?'Friend: ':'Leng: ')+m.t).join('\n')||'(just met up)';
 
 export class Talk{
- constructor(){this.vol=+(store.get('vol')??1);this.mic=0;this.hist=[];this.sample=null;this.tts=null;this.key=store.get('key')||'';this.you=store.get('you')||'';this.ac=null}
+ constructor(){this.vol=+(store.get('vol')??1);this.mic=0;this.hist=[];this.sample=null;this.tts=null;this.key=store.get('key')||'';this.you=store.get('you')||'';this.ac=null;this.mind=new Mind(store);this.hist=this.mind.m.recent.map(l=>({...l,old:1}))}
  async connect(){const u=n=>self.claude?.use?self.claude.use(n).catch(()=>null):Promise.resolve(null);u('sample').then(s=>this.sample=s);u('tts').then(t=>this.tts=t)}
  get google(){return !!this.key}
  get ready(){return this.google||!!this.sample}
@@ -35,7 +38,7 @@ export class Talk{
  async model(){if(this.m)return this.m;const l=await this.api('models?pageSize=200');const c=(l.models||[]).filter(m=>/^models\/gemini-[\d.]+-flash$/.test(m.name)&&m.supportedGenerationMethods?.includes('generateContent')).map(m=>m.name).sort((a,b)=>parseFloat(b.match(/[\d.]+/)[0])-parseFloat(a.match(/[\d.]+/)[0]));if(!c.length)throw new Error('no model');return this.m=c[0]}
  // words: typed text, or a WAV recording (Google only, so he can hear tones)
  async reply(task,{text,wav},sig,early){
-  let r;const ask=`${rules(task,this.you)}\n\nTalk so far:\n${past(this.hist)}\n\n`;
+  let r;const ask=`${rules(task,this.you,this.mind.prompt())}\n\nTalk so far:\n${past(this.hist)}\n\n`;
   if(this.google){const parts=[{text:ask+(wav?'His friend just said the attached recording in Thai or English. Write what you heard in "heard". Listen to pronunciation: if a tone or vowel is wrong enough to confuse someone, mention it in fix.why.':`His friend now says: ${text}`)+`\nAnswer with JSON only: ${wav?shape.replace('{"mood"','{"heard":"their words","mood"'):shape}`}];if(wav)parts.push({inlineData:{mimeType:'audio/wav',data:wav}});
    // his line is spoken as soon as it is written, while the translation is still coming
    const m=await this.model(),body={contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',temperature:1,...(this.noThink?{}:{thinkingConfig:{thinkingLevel:'low'}})}};let t='',told=false;
@@ -43,7 +46,12 @@ export class Talk{
    try{await run()}catch(e){if(e.status===400&&!this.noThink&&!t&&/think/i.test(e.detail||'')){this.noThink=true;delete body.generationConfig.thinkingConfig;await run()}else throw e}
    r=JSON.parse(t.replace(/^```\w*|```$/g,''))}
   else r=await this.sample.json(ask+`His friend now says: ${text}\nAnswer with JSON only: ${shape}`,{cache:false,signal:sig});
-  r=clean(r);if(!r.th)throw new Error('empty');this.hist.push({me:1,t:r.heard||text},{t:r.th});return r}
+  r=clean(r);if(!r.th)throw new Error('empty');this.hist.push({me:1,t:r.heard||text},{t:r.th});this.mind.heard(r.heard||text,r.th);return r}
+ // one quiet answer as JSON, for his notebook and his first line of the day
+ async think(p,sig){if(!this.google)return this.sample.json(p,{cache:false,signal:sig});const j=await this.api(`${await this.model()}:generateContent`,{contents:[{role:'user',parts:[{text:p}]}],generationConfig:{responseMimeType:'application/json',temperature:1}},sig);return JSON.parse((j.candidates?.[0]?.content?.parts||[]).filter(q=>!q.thought).map(q=>q.text||'').join('').replace(/^```\w*|```$/g,''))}
+ reflect(){return this.ready?this.mind.grow(p=>this.think(p)):null}
+ // when he knows you he starts with something of his own instead of a stock hello
+ async opener(task,sig){if(!this.ready||!this.mind.m.chats)return null;const r=clean(await this.think(`${rules(task,this.you,this.mind.prompt())}\n\nHis friend has just walked up. Write the first thing Leng says: about what he is doing, something that happened since, or one thing he has been meaning to ask. One or two short sentences. fix is null.\nAnswer with JSON only: ${shape}`,sig));return r.th?{...r,fix:null}:null}
 
  // ---- voice
  audio(){if(!this.ac){this.ac=new(self.AudioContext||self.webkitAudioContext)()}if(this.ac.state==='suspended')this.ac.resume();return this.ac}
