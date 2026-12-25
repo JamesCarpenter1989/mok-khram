@@ -14,4 +14,6 @@ if mode=='depth':
     S.cycles.use_denoising=False;S.view_layers[0].use_pass_z=True;S.render.image_settings.file_format='OPEN_EXR_MULTILAYER' if False else 'OPEN_EXR'
     t=S.compositing_node_group=bpy.data.node_groups.new('c','CompositorNodeTree');t.interface.new_socket('Image',in_out='OUTPUT',socket_type='NodeSocketColor');r=t.nodes.new('CompositorNodeRLayers');g=t.nodes.new('NodeGroupOutput');t.links.new(r.outputs['Depth'],g.inputs[0]);S.render.use_compositing=True;S.render.image_settings.color_depth='32'
 else:S.render.image_settings.file_format='PNG'
+if len(sys.argv)>6:
+    i,n=int(sys.argv[5]),int(sys.argv[6]);ov=24/W;S.render.use_border=True;S.render.use_crop_to_border=True;S.render.border_min_x=max(0,i/n-ov);S.render.border_max_x=min(1,(i+1)/n+ov);S.render.border_min_y=0;S.render.border_max_y=1
 bpy.ops.render.render(write_still=True);print('PEAK',resource.getrusage(resource.RUSAGE_SELF).ru_maxrss//1024)

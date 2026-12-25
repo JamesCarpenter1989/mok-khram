@@ -14,3 +14,12 @@ Made for this character (scripts/ folder)
 
 Not used: the rider's face, head or face textures from the user's game; any CC-BY or unlicensed asset.
 Tool only (nothing from it is in the files): Basis Universal transcoder (Apache-2.0), used to decode the ktx2 textures.
+
+---- leng.glb (Leng, the animated character) ----
+MIT licence - the notice in LICENSE-ICT-FaceKit.txt must ship with the app
+- Head, teeth, gums, eyelid shapes and expression shapes: ICT-FaceKit, Copyright (c) 2020 USC Institute for Creative Technologies.
+  The face is a synthetic blend of 100 identity modes (scripts/idfit.py, cands.py candidate C, final_face.py); it is not a likeness of a real person.
+CC0 1.0 - MakeHuman data via npm ara3d-data 1.4.0
+- Body, hands, joint weights; body skin photo; skin tone variation in the face; trainer shape and shoe detail (shoes02, recoloured off-white, no logo).
+Made for this character
+- Face/scalp/eye/hair textures, haircut, T-shirt, jeans, jacket_hmong (own cross-stitch chart), jacket_camo (own woodland pattern): cut from own patterns and cloth-simulated.
