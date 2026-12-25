@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {Body} from './body.js';
 import {Garment,Washing} from './cloth.js';
 import {Animals} from './animals.js';
+import {Film} from './film.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // what he does, where he stands (x, z on the ground), which view shows it, what he wears
 export const PLACE={rake:{p:[-3.35,1.02],yaw:0,coat:'camo',area:'village',view:'house'},chop:{p:[1.055,1.14],yaw:.35,coat:'camo',area:'village',view:'house'},sit:{p:[-2.5,.115],yaw:.12,coat:'hmong',area:'village',view:'house'},
@@ -123,7 +124,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
  const blanket=t=>{const p=bl.geometry.attributes.position,b=1+.055*Math.sin(t*1.35);for(let j=0,k=0;j<=BN[1];j++)for(let i=0;i<=BN[0];i++,k++){const u=i/BN[0],v=(j/BN[1]-.5)*1.28,x=.60+1.735*u; // x along the bed, from his chin to the foot end
    const hump=(c,w,h)=>h*Math.exp(-Math.pow(Math.abs(v-c)/w,3)),tor=Math.max(hump(0,mix(.30,.25,sm(.2,.5,u)),.225*b),hump(0,.17,.262*b)*sm(.10,.22,u)*(1-sm(.30,.42,u)))*(1-sm(.40,.62,u))*(.80+.20*sm(-.02,.10,u)),leg=Math.max(hump(.12,.13,.165),hump(-.12,.13,.165+.10*Math.exp(-Math.pow((u-.545)/.12,2))))*sm(.28,.46,u)*(1-sm(.72,.92,u)),foot=(hump(.14,.10,.20)+hump(-.12,.10,.19))*Math.exp(-Math.pow((u-.775)/.055,2));
    const top=Math.max(tor,leg,foot);let y=.428+top+.035*sm(.02,.10,top);const f=.010*Math.sin(v*17+u*9+Math.sin(u*14)*1.6)+.008*Math.sin(u*31+v*12)+.006*Math.sin(v*41-u*13);y+=f*(.5+2.2*top)+.006*top*4;if(u<.03)y-=.02*(1-u/.03);if(Math.abs(v)>.50)y=mix(y,.30-.12*(Math.abs(v)-.50)*6,sm(.50,.56,Math.abs(v)));p.setXYZ(k,x,y,-(2.62+v))}p.needsUpdate=true;bl.geometry.computeVertexNormals()};
- const bulbs=new THREE.Group();scene.add(bulbs);const glowT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),q=g.createRadialGradient(32,32,1,32,32,32);q.addColorStop(0,'#fff');q.addColorStop(.18,'#fff9');q.addColorStop(1,'#fff0');g.fillStyle=q;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+ const bulbs=new THREE.Group();scene.add(bulbs);const glowT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),q=g.createRadialGradient(32,32,1,32,32,32);for(let i=0;i<=16;i++){const t=i/16;q.addColorStop(t,`rgba(255,255,255,${(.9*Math.pow(1-t,3.2)).toFixed(3)})`)}g.fillStyle=q;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
  const bulb=(p,c,s)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(s,12,8),new THREE.MeshBasicMaterial({color:c})),h=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:c,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.5}));m.position.copy(p);h.position.copy(p);h.scale.setScalar(s*16);bulbs.add(m,h);return[m,h]};
  const strings=[];for(let i=0;i<22;i++){const t=(i+.5)/22,c=['#ff8f6a','#ffc27a','#ff7aa0','#ffe0a0'][i%4];strings.push(bulb(B(.10+2.2*t,3.52,1.885-.16*Math.sin(t*Math.PI*3)**2),c,.0075))}
  const outs=[];const pane=new THREE.Mesh(new THREE.PlaneGeometry(.47,.80),new THREE.MeshBasicMaterial({color:'#ffb566'}));pane.position.copy(B(1.18,.20,3.12));scene.add(pane);
@@ -132,6 +133,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
 
  // ---- moving about
  const place=k=>{const q=PLACE[k];if(k==='sleep'){man.position.set(q.p[0],.478,q.p[1]);const m=new THREE.Matrix4().makeBasis(V(0,0,-1),V(-1,0,0),V(0,1,0));man.quaternion.setFromRotationMatrix(m);return}man.rotation.set(0,q.yaw,0);man.position.set(q.p[0],H(...q.p),q.p[1])};
+ const FX=new Film(r,scene);Object.defineProperty(world,'film',{get:()=>FX.k,set:v=>FX.k=v});
  let route=null,heading=0,vel=0;
  const cut=k=>{route=null;vel=0;world.area=PLACE[k].area;st.mode=k;wear(PLACE[k].coat);place(k);if(body)body.last=body.from=null;garments.forEach(g=>g.first=true)};
  st.ground=(x,z)=>{if(st.mode==='sleep')return 0;const c=Math.cos(man.rotation.y),s=Math.sin(man.rotation.y);return H(man.position.x+x*c+z*s,man.position.z-x*s+z*c)-man.position.y};
@@ -172,7 +174,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
  let cf=46,vw=0,vh=0;const focus=V();
  const shadows=()=>{const wide=world.view==='street'?9:world.area==='room'?2.2:6.2,c=world.area==='room'?V(1.6,.4,-2.4):world.view==='street'?V(-4,0,4.5):world.area==='farm'?V(.8,.5,-.8):V(-2.2,0,1.4);const L=U.keyD.value;sCam.left=sCam.bottom=-wide;sCam.right=sCam.top=wide;sCam.updateProjectionMatrix();sCam.position.copy(c).addScaledVector(L,16);sCam.lookAt(c);sCam.updateMatrixWorld();sCam.matrixWorldInverse.copy(sCam.matrixWorld).invert();U.sv.value.multiplyMatrices(sCam.projectionMatrix,sCam.matrixWorldInverse);
   const o=st.mode==='sleep'?V(1.2,.5,-2.62):V(man.position.x,man.position.y+.85,man.position.z);key.position.copy(o).addScaledVector(L,8);key.target.position.copy(o);
-  const hide=[bg,bulbs,pane];const vis=hide.map(q=>q.visible);hide.forEach(q=>q.visible=false);const swap=[];scene.traverseVisible(m=>{if(m.isMesh){swap.push([m,m.material]);m.material=m.customDepthMaterial||(m.material.alphaTest&&m.material.map?(m.userData.dm||(m.userData.dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide,map:m.material.map,alphaTest:.3}))):dMat)}});
+  const hide=[bg,bulbs,pane,FX.dust];const vis=hide.map(q=>q.visible);hide.forEach(q=>q.visible=false);const swap=[];scene.traverseVisible(m=>{if(m.isMesh){swap.push([m,m.material]);m.material=m.customDepthMaterial||(m.material.alphaTest&&m.material.map?(m.userData.dm||(m.userData.dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide,map:m.material.map,alphaTest:.3}))):dMat)}});
   const as=r.shadowMap.autoUpdate,tm=r.toneMapping,env=scene.environment;r.shadowMap.autoUpdate=false;r.toneMapping=THREE.NoToneMapping;scene.environment=null;r.setRenderTarget(sRT);r.setClearColor(0xffffff,1);r.clear();r.render(scene,sCam);r.setRenderTarget(null);scene.environment=env;r.toneMapping=tm;r.shadowMap.autoUpdate=as;for(const[m,q]of swap)m.material=q;hide.forEach((q,i)=>q.visible=vis[i])};
  const dMat=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});
 
@@ -197,7 +199,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
   for(let i=halves.length-1;i>=0;i--){const h=halves[i];h.age+=dt;h.o.visible=VIEWS[world.view].area==='village';if(!h.rest){h.v.y-=9.8*dt;h.o.position.addScaledVector(h.v,dt);h.o.rotateOnWorldAxis(h.ax,h.w*dt);const g=Hv(h.o.position.x,h.o.position.z)+.055;if(h.o.position.y<g){h.o.position.y=g;h.v.y*=-.25;h.v.x*=.5;h.v.z*=.5;h.w*=.35;h.hit=(h.hit||0)+1;if(h.hit>2)h.rest=1}}if(h.rest){const u=V(0,1,0).applyQuaternion(h.o.quaternion),f=V(u.x,0,u.z);if(f.lengthSq()>.01)h.o.quaternion.premultiply(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(u,f.normalize()),1-Math.exp(-dt*9)))}if(h.age>21){scene.remove(h.o);halves.splice(i,1)}}
   const vill=VIEWS[world.view].area==='village';for(const w of wash){w.mesh.visible=vill;if(vill)w.step(dt,gust,T)}st.area=world.area;animals.step(dt,T,E,man,st,VIEWS[world.view].area,1,VIEWS[world.view].area==='farm'?Hf:Hv);
   // small lights
-  const lv=E.lampv;pane.visible=vill;pane.material.color.setRGB(.75*lv,.36*lv,.13*lv).addScalar(.004*E.day);for(const q of outs){q[0].visible=q[1].visible=vill;q[0].material.color.set('#ffd9a0').multiplyScalar(.10+lv*3);q[1].material.opacity=.55*lv}for(const q of strings){q[0].visible=q[1].visible=E.inside;q[0].material.color.set(q[1].material.color).multiplyScalar(.15+lv*1.1);q[1].material.opacity=.22*lv}
+  const lv=E.lampv;pane.visible=vill;pane.material.color.setRGB(.75*lv,.36*lv,.13*lv).addScalar(.004*E.day);for(const q of outs){q[0].visible=q[1].visible=vill;q[0].material.color.set('#ffd9a0').multiplyScalar(.10+lv*3);q[1].material.opacity=.42*lv}for(const q of strings){q[0].visible=q[1].visible=E.inside;q[0].material.color.set(q[1].material.color).multiplyScalar(.15+lv*1.1);q[1].material.opacity=.22*lv}
   // light on the live figures matches the scene around them
   focus.copy(st.mode==='sleep'?V(1.1,.45,-2.62):man.position);const cs=E.inside?0:cloud(focus.x+E.k.d.x/Math.max(E.k.d.y,.12)*420,focus.z+E.k.d.z/Math.max(E.k.d.y,.12)*420);const want=here?litAt(V(focus.x,focus.y+.03,focus.z))*.6+.4*litAt(V(focus.x,focus.y+1.1,focus.z)):1;lit+=(want-lit)*(world.snapL?1:1-Math.exp(-dt*3));
   // the light measured at this spot: open sky, bounced sun and lamps, as spherical harmonics
@@ -223,7 +225,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
   cam.rotation.set(world.pitch+Math.sin(T*.31)*.0014,world.yaw+Math.sin(T*.23)*.0018,0);cam.position.copy(ey);cam.updateProjectionMatrix();cam.updateMatrixWorld();
   if(world.dbg){const[q,l,f]=world.dbg;cam.position.copy(man.localToWorld(V(...q)));cam.up.set(0,1,0);cam.lookAt(man.localToWorld(V(...l)));cam.fov=f;cam.updateProjectionMatrix();cam.updateMatrixWorld()}
   U.iv.value.copy(cam.projectionMatrixInverse).premultiply(cam.matrixWorld);const m=cam.projectionMatrix.elements;U.pj.value.set(m[10],m[14]);cam.getWorldDirection(U.fw.value);
-  shadows();if(world.dbg)bg.visible=false;r.render(scene,cam);world.snapL=0};
+  shadows();if(world.dbg)bg.visible=false;FX.render(scene,cam,T,world.dbg||E.inside?0:Math.min(1,E.sc[0]*.3)*(1-.6*cs));world.snapL=0};
  const split=()=>{const p=root.localToWorld(V(0,.42,.86)),y=man.rotation.y;for(const s of[0,1]){const o=mk(s*Math.PI,Math.PI);o.visible=true;o.position.copy(p);o.rotation.y=y;const d=V(s?-1:1,0,.12).applyAxisAngle(V(0,1,0),y);halves.push({o,v:d.clone().multiplyScalar(1.15+Math.random()*.5).add(V(0,1.3+Math.random()*.5,0)),ax:V(0,1,0).cross(d).normalize(),w:5+Math.random()*3,age:0})}};
  world.r=r;world.cam=cam;world.body=()=>body;world.garments=()=>garments;world.U=U;world.E=()=>E;world.animals=animals;world.man=man;world.snapL=1;
  return world}
