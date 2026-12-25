@@ -1,0 +1,16 @@
+"Him" - fictional adult character. No real person was used as reference; no scan of a named person.
+
+CC0 1.0 (public domain)
+- Base body, morph targets, skeleton and weights, skin photo texture (young_asian_male), eyebrow alpha maps, eye fit:
+  MakeHuman data (Data Collection AB, Joel Palmius, Jonas Hauquier), via npm "ara3d-data" 1.4.0 (assets/LICENSE.txt: CC0).
+  The skin image was recoloured, upsampled and de-blemished (scripts/skintex.py).
+- Linen fabric (colour + normal): Poly Haven, CC0, via npm "fitout-assets" 1.2.0 / the user's game repo (hyper/assets/tex/linen_*.ktx2).
+- Weathered planks (tool handles) and rusty metal (axe head): Poly Haven "weathered_brown_planks"/"old_planks_02" and "rusty_metal_02", CC0,
+  from the user's game repo (planks_*, rust_c). Planks were cropped to one board, mirrored and greyed.
+
+Made for this character (scripts/ folder)
+- Hair, brows, lashes (strands), eyes, T-shirt and trousers (own patterns, Blender cloth simulation), stitching/dust/indigo band maps,
+  sandals, axe, rake, poses.
+
+Not used: the rider's face, head or face textures from the user's game; any CC-BY or unlicensed asset.
+Tool only (nothing from it is in the files): Basis Universal transcoder (Apache-2.0), used to decode the ktx2 textures.
