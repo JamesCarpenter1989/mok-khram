@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Leng – Baan Mok Khram</title>
-<meta name="claude:search" content="Voice companion app for practising casual Thai. Drop in on Leng, a fictional young Hmong man in a made-up mountain village in Nan, and watch him rake coffee, split firewood or sit on his step in a realistic 3D scene while you talk. He answers like a friend and shows a more natural way to say things.">
+<meta name="claude:search" content="Voice companion app for practising casual Thai. Drop in on Leng, a fictional young Hmong man in a made-up mountain village in Nan, and watch him rake coffee, split firewood, pick cherries, walk to the shop or sleep in a realistic 3D scene while you talk. He answers like a friend and shows a more natural way to say things.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
@@ -29,9 +29,17 @@ h1{margin:0;font-size:30px;line-height:1.05;font-weight:700}h1 span{font-weight:
 .nosub .sub{display:none}.again{font-size:14px;font-weight:600;color:#ffcf9f;padding:0 12px 0 0}
 .fix{background:var(--paper);color:var(--night);border-radius:13px;padding:9px 13px;text-shadow:none;font-size:14.5px;line-height:1.38;margin-top:6px}
 .fix b{display:block;font-size:18px}.fix s{color:#92384a}.fix p{margin:2px 0 0}
-#tasks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:6px}
-#tasks button{border-radius:12px;background:#1b2036a6;font-size:14px;font-weight:600;padding:0 6px;line-height:1.15}
-#tasks button[aria-pressed=true]{background:var(--ink);color:var(--night)}
+#tasks{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px}
+#tasks button{flex:none;border-radius:12px;background:#1b2036a6;font-size:14px;font-weight:600;padding:0 14px;line-height:1.15}
+#tasks button[aria-pressed=true],#views button[aria-pressed=true]{background:var(--ink);color:var(--night)}
+#views{position:fixed;inset:calc(78px + env(safe-area-inset-top)) auto auto 16px;display:flex;gap:2px;background:#1b203699;border-radius:14px;padding:3px}
+#views button{border-radius:11px;font-size:14px;font-weight:600;padding:0 13px;min-height:44px}
+#time{pointer-events:auto;padding:0 4px;margin:-7px 0 0}
+#clock{position:fixed;inset:calc(134px + env(safe-area-inset-top)) 16px auto;max-width:430px;background:#1b2036d9;border-radius:16px;padding:12px 16px 10px}
+#clock p{margin:0;font-size:14px;color:var(--soft)}#clock b{font-size:20px;font-variant-numeric:tabular-nums}
+#clock .row{display:flex;justify-content:space-between;align-items:center}#clock button{font-weight:600;font-size:14px;color:#ffcf9f}
+#hr{width:100%;height:44px;margin:0;accent-color:var(--ink);background:none}
+#cut{position:fixed;inset:0;background:#0b0d16;opacity:0;pointer-events:none;transition:opacity .28s}
 form{display:flex;gap:8px}
 #say{flex:1;height:50px;border-radius:25px;border:1px solid #fff6;background:#1b2036b8;padding:0 17px}#say::placeholder{color:var(--soft)}
 .round{width:50px;height:50px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--thread)}
@@ -46,28 +54,41 @@ dialog .go{background:var(--indigo);color:#fff;border-radius:12px;padding:0 18px
 @media(min-width:900px){#low{margin-left:32px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
-<canvas id="view" aria-label="Leng working outside his stilt house. Drag to look around."></canvas><div id="shade"></div>
-<header><div><h1>Leng <span>(Boss)</span></h1><p id="place" lang="th">บ้านหมอกคราม, Nan</p></div><div class="side"><span id="time"></span><button id="set" aria-label="Voice and settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></div></header>
+<canvas id="view" aria-label="Leng working outside his stilt house. Drag to look around."></canvas><div id="cut"></div><div id="shade"></div>
+<header><div><h1>Leng <span>(Boss)</span></h1><p id="place" lang="th">บ้านหมอกคราม, Nan</p></div><div class="side"><button id="time" aria-label="Village time. Tap to change it" aria-expanded="false"></button><button id="set" aria-label="Voice and settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></div></header>
+<div id="views" role="group" aria-label="Where to look"><button data-v="house">House</button><button data-v="street">Street</button><button data-v="farm">Farm</button><button data-v="room">His room</button></div>
+<div id="clock" hidden><div class="row"><b id="ct"></b><button id="live">Back to live time</button></div><input id="hr" type="range" min="0" max="23.98" step="0.02" aria-label="Village time"><p id="cs"></p></div>
 <section id="low" aria-label="Conversation">
  <div id="log" aria-live="polite"></div>
- <div id="tasks" role="group" aria-label="What he is doing"><button data-t="rake">Coffee</button><button data-t="chop">Firewood</button><button data-t="sit">Hang out</button><button id="subs" aria-pressed="true" aria-label="Show English and pronunciation" style="padding:0 13px">EN</button></div>
+ <div id="tasks" role="group" aria-label="What he is doing"><button id="subs" aria-pressed="true" aria-label="Show English and pronunciation">EN</button><button data-t="rake">Coffee</button><button data-t="chop">Firewood</button><button data-t="sit">Hang out</button><button data-t="shop">Shop</button><button data-t="farm">Farm</button><button data-t="sleep">Sleep</button></div>
  <form id="f"><input id="say" autocomplete="off" aria-label="Talk to Leng" placeholder="Say something"><button class="round" id="send" aria-label="Send" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button><button class="round" id="mic" type="button" aria-label="Speak"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></form>
  <p id="note">Leng is a made-up character. AI writes what he says.</p>
 </section>
 <div id="load"><strong style="font-size:26px">Baan Mok Khram</strong><i><b id="bar"></b></i><span id="lt">Walking up the hill</span></div>
 <dialog id="dlg"><h2>Leng’s voice</h2><p id="vinfo"></p><label for="you">What he calls you</label><input id="you" autocomplete="off" placeholder="Optional"><div id="kbox"><label for="key">Google Gemini API key</label><input id="key" type="password" autocomplete="off" placeholder="Paste it here"><p style="margin-top:8px">Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. It stays on this device and is only sent to Google.</p></div><div class="row"><button class="go" id="save">Save</button><button id="newv">Try a different voice</button></div><p id="dn" style="margin:10px 0 0"></p></dialog>
 <script type="module">
-import{start}from'./world.js';import{Talk,store,HELLO,time}from'./talk.js';
+import{start}from'./world.js';import{Talk,store,HELLO,time,setHour}from'./talk.js';import{PLACE,VIEWS,plan as planDay}from'./world.js';
+const STREET=true;
+const plan=h=>{const t=planDay(h);return t==='shop'&&!STREET?'sit':t};if(!STREET)document.querySelectorAll('[data-v=street],[data-t=shop]').forEach(b=>b.hidden=true);
 const $=i=>document.getElementById(i),log=$('log'),say=$('say'),note=$('note'),T=new Talk();let W,busy=false,ctl,idle=0,last;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},down=()=>log.scrollTop=log.scrollHeight;
-const tick=()=>$('time').textContent=time();tick();setInterval(tick,5000);
+const tick=()=>$('time').textContent=time();tick();setInterval(tick,5000);let view='',moving=0,manual=0;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const VN={house:'his house',street:'the street',farm:'the coffee plot',room:'his room'};const pressV=()=>document.querySelectorAll('#views [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
+// go and look somewhere else, or have him turn up there
+async function show(v,then){const my=++moving;let ok=true;$('cut').style.opacity=1;note.textContent='';await wait(280);let slow=setTimeout(()=>note.textContent='Walking to '+VN[v]+'…',900);try{const go=()=>{if(my===moving){then?.();view=v;pressV()}};await W.setView(v,go)}catch(e){console.error(e);ok=false;press(W.task);if(my===moving)note.textContent='That place did not load. Check your connection and try again.'}finally{clearTimeout(slow);if(my===moving){if(/^Walking/.test(note.textContent))note.textContent='';$('cut').style.opacity=0;W.snapL=1;asleep()}}return ok&&my===moving}
+const asleep=()=>{if(W.task==='sleep'&&!(W.wake>0)&&view==='room')note.textContent='He’s asleep. Say something to wake him.'};
+// he heads off to do something; walks if it is close, otherwise you catch up with him there
+async function task(t,hello){if(W.task===t)return true;W.zoom=0;W.attend(0);W.wake=0;idle=0;press(t);log.textContent='';note.textContent='';const v=PLACE[t].view;
+ if(PLACE[W.task].area==='village'&&PLACE[t].area==='village'&&VIEWS[view].area==='village'&&W.go(t)){greet=hello;const my=++trip;if(v!==view){const k=setInterval(()=>{if(my!==trip||W.task!==t||view===v)return clearInterval(k);const x=W.man.position.x;if(v==='street'?x<-3.6:x>-4.9){clearInterval(k);show(v)}},250)}return true}
+ const ok=await show(v,()=>{W.cut(t)});if(ok&&hello&&t!=='sleep')hi(t);return ok}
+let greet=true,trip=0;const hi=t=>{const r=HELLO[t];log.textContent='';T.hist.push({t:r.th});him(r);speak(r)};
 const press=t=>document.querySelectorAll('#tasks [data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
 const speak=r=>{W.attend(1);idle=9;return T.speak(r,on=>{W.speaking(on);if(on)W.zoom=1;else idle=7})};
 function him(r){last=r;const d=el('div','him'),p=el('p','th',r.th);p.lang='th';d.append(p,el('p','sub',r.rom),el('p','sub',r.en));const b=el('button','again','Hear it');b.onclick=()=>speak(r);d.append(b);
  if(r.fix){const f=el('div','fix');if(r.fix.said)f.append(el('s','',r.fix.said));const g=el('b','',r.fix.better);g.lang='th';f.append(g);if(r.fix.rom)f.append(el('p','',r.fix.rom));if(r.fix.why)f.append(el('p','',r.fix.why));d.append(f)}log.append(d);down()}
 async function send(x){const text=(x.text||'').trim();if(busy||!(text||x.wav))return;if(!T.ready){note.textContent='He needs a voice first. Tap the sliders at the top right.';return}
- busy=true;T.stop();W.attend(1);W.zoom=1;W.listen(true);idle=60;let mine;if(text){mine=el('div','me',text);log.append(mine);down();say.value='';btn()}note.textContent='…';ctl=new AbortController();
- try{const r=await T.reply(W.task,x,ctl.signal);if(!text&&r.heard){log.append(el('div','me',r.heard))}W.listen(false);him(r);note.textContent='';speak(r)}
+ busy=true;T.stop();if(view!==PLACE[W.task].view)await show(PLACE[W.task].view);if(W.task==='sleep')W.wake=90;W.attend(1);W.zoom=1;W.listen(true);idle=60;let mine;if(text){mine=el('div','me',text);log.append(mine);down();say.value='';btn()}note.textContent='…';ctl=new AbortController();
+ try{talked=performance.now();const r=await T.reply(W.task,x,ctl.signal);if(!text&&r.heard){log.append(el('div','me',r.heard))}W.listen(false);him(r);note.textContent='';speak(r)}
  catch(e){W.listen(false);idle=3;if(mine){mine.remove();say.value=text;btn()}note.textContent=e?.code==='rate_limited'||e?.status===429?'Too many messages just now. Wait a minute, then send again.':e?.code==='not_granted'?'Allow this page to ask Claude, then send again.':e?.status===400||e?.status===403?'Google did not accept that key. Check it in the settings at the top right.':'That did not come through. Send it again.'}
  finally{busy=false}}
 $('f').onsubmit=e=>{e.preventDefault();T.audio();send({text:say.value})};
@@ -77,16 +98,23 @@ const live=on=>{$('mic').classList.toggle('live',on);if(W){W.listen(on);if(on){W
 const noMic=()=>{off=true;btn();note.textContent='The mic is not available here. Use the mic on your Thai keyboard, or open this in Chrome.'};
 $('mic').onclick=async()=>{T.audio();T.stop();if(T.google){if(T.endRec){T.endRec();return}try{const w=await T.record(live);if(w)send({wav:w});else note.textContent='Didn’t catch anything. Tap the mic and try again.'}catch{noMic()}return}
  if(rec){rec.stop();return}let fin='';const r=rec=new SR();r.lang='th-TH';r.interimResults=true;r.onresult=e=>{fin=[...e.results].map(q=>q[0].transcript).join('');say.value=fin};r.onerror=e=>{if(/not-allowed|service|audio-capture/.test(e.error))noMic()};r.onend=()=>{rec=null;live(false);btn();if(fin)send({text:fin})};try{r.start();live(true)}catch{rec=null}};
-document.querySelectorAll('#tasks [data-t]').forEach(b=>b.onclick=()=>{if(!W||W.task===b.dataset.t)return;T.audio();T.stop();W.attend(0);W.zoom=0;W.go(b.dataset.t);press(b.dataset.t)});
+document.querySelectorAll('#tasks [data-t]').forEach(b=>b.onclick=()=>{if(!W||!view)return;if(W.task===b.dataset.t){const v=PLACE[W.task].view;if(v!==view)show(v);return}T.audio();T.stop();manual=performance.now();task(b.dataset.t,true)});
+document.querySelectorAll('#views [data-v]').forEach(b=>b.onclick=()=>{if(!W||!view||view===b.dataset.v)return;W.zoom=0;show(b.dataset.v)});
+const ct=()=>{const h=W.now();$('ct').textContent=time();$('hr').value=h;$('live').hidden=W.hour==null;$('cs').textContent=W.hour==null?'Following UK time.':'Drag to see the village at any hour.'};
+$('time').onclick=()=>{if(!W)return;const o=$('clock').hidden;$('clock').hidden=!o;$('time').setAttribute('aria-expanded',o);if(o)ct()};
+let ht;const setH=h=>{W.hour=h;setHour(h);W.snapL=1;tick();ct();clearTimeout(ht);ht=setTimeout(()=>{W.animals.settle(W.E());if(!busy){const t=plan(W.now());if(t!==W.task){T.stop();task(t,false)}}},700)};
+$('hr').oninput=()=>setH(+$('hr').value);$('live').onclick=()=>setH(null);
+// his day carries on by itself when you are only watching
+setInterval(()=>{if(!W||!view||W.hour!=null||busy||T.endRec||rec||document.hidden||performance.now()-Math.max(manual,talked)<9e5&&manual+talked>0)return;const t=plan(W.now());if(t!==W.task)task(t,false)},2e4);let talked=0;
 $('subs').onclick=()=>{const o=log.classList.toggle('nosub');$('subs').setAttribute('aria-pressed',!o);down()};
 const web=!self.claude?.use;function info(){$('vinfo').textContent=T.google?'He is using the voice designed for him: a 21-year-old from the hills of Nan, talking to a mate.':web?'Add a Google key so he can hear you and talk back in his own young northern Thai voice.':'Here he borrows a stock Claude voice. His own young northern Thai voice needs the web version of this app.';$('kbox').hidden=!web;$('newv').hidden=!T.google}
 $('set').onclick=()=>{info();$('you').value=T.you;$('key').value=T.key;$('dn').textContent='';$('dlg').showModal()};$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
 $('save').onclick=()=>{T.you=$('you').value.trim();store.set('you',T.you);const k=$('key').value.trim();if(web&&k!==T.key){T.key=k;store.set('key',k||null);store.set('voice',null);T.m=null}btn();$('dlg').close();if(T.google&&W){T.audio();speak(last||HELLO[W.task])}};
 $('newv').onclick=async()=>{store.set('voice',null);$('dn').textContent='Making a new voice. This takes a few seconds.';T.audio();try{await T.voice();$('dn').textContent='New voice ready.';speak(last||HELLO[W.task])}catch{$('dn').textContent='Google could not make a voice just now. Try again in a minute.'}};
-try{const h=+time().slice(0,2),first=h>=8&&h<16?'rake':h>=16&&h<18?'chop':'sit';W=await start($('view'),p=>$('bar').style.width=p*80+'%');
- $('lt').textContent='Finding Leng';await W.loadLeng();$('bar').style.width='100%';W.cut(first);press(first);W.onEvent=e=>{if(e==='chop'||e==='set'||e==='rake')T.thock(e);if(e==='arrive'){const r=HELLO[W.task];log.textContent='';T.hist.push({t:r.th});him(r);speak(r)}};
- let t0=performance.now();W.frame(.016);$('load').style.opacity=0;setTimeout(()=>$('load').remove(),700);const r=HELLO[first];T.hist.push({t:r.th});him(r);W.attend(1);idle=6;
- const loop=t=>{const dt=Math.min(.1,(t-t0)/1000);t0=t;if(idle>0&&!busy&&!T.endRec&&!rec){idle-=dt;if(idle<=0){W.attend(0);W.zoom=0}}W.st.level=T.level();W.frame(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop);self.W=W;self.T=T}
+try{W=await start($('view'),p=>{const b=$('bar');if(b)b.style.width=Math.min(97,p*92)+'%'});const first=plan(W.now());
+ $('lt').textContent='Finding Leng';await Promise.all([W.loadLeng(),W.loadExtras(),W.setView(PLACE[first].view)]);view=PLACE[first].view;pressV();$('bar').style.width='100%';W.cut(first);press(first);W.onEvent=e=>{if(e==='chop'||e==='set'||e==='rake')T.thock(e);if(e==='arrive'&&greet)hi(W.task)};
+ let t0=performance.now();W.frame(.016);$('load').style.opacity=0;setTimeout(()=>$('load').remove(),700);W.animals.settle(W.E());if(first==='sleep')asleep();else{const r=HELLO[first];T.hist.push({t:r.th});him(r);W.attend(1);idle=6}
+ const loop=t=>{const dt=Math.min(.1,(t-t0)/1000);t0=t;if(idle>0&&!busy&&!T.endRec&&!rec){idle-=dt;if(idle<=0){W.attend(0);W.zoom=0}}if(W.wake>0&&W.wake<dt*1.5)asleep();W.st.level=T.level();W.frame(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop);self.W=W;self.T=T}
 catch(e){console.error(e);$('lt').textContent='The 3D view could not start on this device. Close other tabs and reload.'}
 T.connect();btn();
 </script></body></html>

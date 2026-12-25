@@ -415,6 +415,7 @@ for k,(dx,z) in enumerate(((-.5,7.08),(.5,7.08),(0,6.5))):
         for i in range(25):f=i/24;s.points[i].co=(px+dx+(x2-px)*f,py+(y2-py)*f,z+(.3 if x2<0 else 2)*f-1.1*4*f*(1-f)*.55,1)
         cu.materials.append(M['wire']);ENV.objects.link(bpy.data.objects.new('w',cu))
 exec(open('/home/claude/hm/env/extras.py').read())
+exec(open('/home/claude/hm/env/street.py').read())
 # distant hills
 def hill(name,y,h,seed,col):
     m=flat(name,col,1);grid(name,np.linspace(-170,150,220),np.linspace(y,y+50,12),lambda X,Y:-26+h*(.55+.6*noise.fractal((X*.012+seed,Y*.004,seed),1,2,6))*math.sin(min(1,(Y-y)/50+.02)*1.57),m)
@@ -439,4 +440,4 @@ for m in bpy.data.materials:
 S.render.engine='CYCLES';c=S.cycles;c.device='CPU';c.use_denoising=True;c.denoiser='OPENIMAGEDENOISE';c.samples=64;c.adaptive_threshold=.03;c.max_bounces=6;c.diffuse_bounces=3;c.glossy_bounces=2;c.transparent_max_bounces=16;c.transmission_bounces=3;c.sample_clamp_indirect=6;c.caustics_reflective=c.caustics_refractive=False
 S.view_layers[0].use_pass_mist=True;w.mist_settings.start=14;w.mist_settings.depth=260;w.mist_settings.falloff='LINEAR';S.render.use_persistent_data=False;S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast'
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath='/home/claude/hm/env/env2.blend',compress=False);print('saved',len(bpy.data.objects));print('BLOCK',CB,zc+.17,'MATZ',zz);import json;json.dump({'h':[[round(H(-9+i*.25,-3.4+j*.25),4) for i in range(61)] for j in range(17)]},open('/home/claude/hm/live/ground.json','w'));print('GROUND sit',H(-2.5,-.35),'chop',H(1.35,-1.2),'rake',H(-3.4,-.95))
+bpy.ops.wm.save_as_mainfile(filepath='/home/claude/hm/env/env2.blend',compress=False);print('saved',len(bpy.data.objects));print('BLOCK',CB,zc+.17,'MATZ',zz);import json;json.dump({'h':[[round(H(-9+i*.25,-3.4+j*.25),4) for i in range(61)] for j in range(17)]},open('/home/claude/hm/live/ground_old.json','w'));print('GROUND sit',H(-2.5,-.35),'chop',H(1.35,-1.2),'rake',H(-3.4,-.95))

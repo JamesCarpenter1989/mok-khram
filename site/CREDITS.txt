@@ -4,3 +4,16 @@ Body and skin base: MakeHuman (CC0). Surface textures: Poly Haven (CC0).
 Movement: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), BVH conversion by Bruce Hahne.
 3D engine: three.js, MIT licence, copyright three.js authors.
 Google Street View was looked at for the layout only. No Google imagery is included.
+
+Village animals: credits
+
+dog_tan.glb, dog_black.glb
+  Derived from the dog model in DeepMind dm_control (dm_control/suite/dog.xml, dog_assets/dog_skin.skn, skin_texture.png)
+  https://github.com/google-deepmind/dm_control   Copyright The dm_control Authors.   Apache License 2.0 (see LICENSE-dm_control-Apache-2.0.txt).
+  MODIFIED: re-posed (jaw, tail, hind stance, neck), head/ears/tail/coat reshaped, decimated, rescaled, UVs repacked,
+  re-weighted to a new 29-joint skeleton, new coat colour and normal textures (the original texture is used only for pale-area masks and inner ears),
+  new eyes, new fur cards.
+  Apache 2.0 requires that this notice and the licence text travel with the files.
+
+hen.glb, rooster.glb, chick.glb
+  Made from scratch in code (geometry, rig, feather textures). No outside assets.

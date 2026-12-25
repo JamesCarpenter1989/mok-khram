@@ -15,7 +15,7 @@ def hang(x0,y,w,h,zt,mi,sl=False):
                 q=lambda a,b_:(x+sg*.17*a/4,y+.02*math.sin(a+b_),zt-.02-.16*a/4-.17*b_/6)
                 for a in range(4):LN.face([q(a,j+1),q(a+1,j+1),q(a+1,j),q(a,j)][::sg],[(0,0),(.1,0),(.1,.1),(0,.1)],mi,.5,sm=True)
 Lz=1.75;x=-6.9
-for w,h,mi,sl in((.46,.62,0,1),(.72,.95,1,0),(.44,.60,4,1),(.50,.66,3,1),(.8,.55,2,0)):hang(x,-.75,w,h,H(-6,-.7)+Lz,mi,sl);x+=w+R.uniform(.22,.34) if sl else w+.2
+for w,h,mi,sl in((.46,.62,0,1),(.72,.95,1,0),(.44,.60,4,1),(.50,.66,3,1),(.8,.55,2,0)):print('WASHING_LIVE',round(x,3),w,h,round(H(-6,-.7)+Lz,3),mi,sl);x+=w+R.uniform(.22,.34) if sl else w+.2
 for px_ in(-7.3,-4.95):log(LN,(px_,-.75,H(px_,-.75)-.2),(px_+.03,-.75,H(-6,-.7)+Lz+.12),.028,.024,5,5,8)
 log(LN,(-7.45,-.75,H(-6,-.7)+Lz+.015),(-4.8,-.75,H(-6,-.7)+Lz+.02),.016,.014,5,5,8)
 LN.done()
