@@ -6,7 +6,7 @@ const BLOCK=[[-1.45,1.0,.35],[-5.2,.35,.4],[-1.15,.62,.3],[-.75,1.05,.3],[-1.75,
 const ROAM={village:{hen:[[-1.2,2.0],[-.4,1.7],[.3,2.3],[-1.9,2.55],[-4.6,3.0],[2.2,1.5],[.1,.55],[-.1,2.75],[-5.6,1.5],[-.6,.35],[2.9,2.2]],dog:[[-1.0,2.7],[.4,2.8],[-5.3,2.4],[-3.0,3.2],[-6.0,4.6],[2.5,2.6],[-7.2,6.2],[-1.9,.62]]},farm:{dog:[[1.95,-.75],[1.6,-.15],[2.1,-1.5]]}};
 // the coffee mat: nobody walks on it
 const onMat=(x,z)=>x>-4.95&&x<-2.05&&z>1.38&&z<2.72;
-const clear=(x,z,x1,z1,m)=>{for(let i=1;i<=10;i++)if(onMat(x+(x1-x)*i/10,z+(z1-z)*i/10))return false;return(m?[...BLOCK,[m.x,m.z,.5]]:BLOCK).every(([a,b,r])=>{const dx=x1-x,dz=z1-z,l=dx*dx+dz*dz||1e-6,t=cl(((a-x)*dx+(b-z)*dz)/l);return Math.hypot(x+dx*t-a,z+dz*t-b)>r})};
+const clear=(x,z,x1,z1,m)=>{for(let i=1;i<=10;i++)if(onMat(x+(x1-x)*i/10,z+(z1-z)*i/10))return false;return(m?[...BLOCK,[m.x,m.z,m.r||.5]]:BLOCK).every(([a,b,r])=>{const dx=x1-x,dz=z1-z,l=dx*dx+dz*dz||1e-6,t=cl(((a-x)*dx+(b-z)*dz)/l);return Math.hypot(x+dx*t-a,z+dz*t-b)>r})};
 
 const ID=new THREE.Quaternion();
 class Beast{
@@ -26,7 +26,7 @@ class Dog extends Beast{
   if(this.mode==='sleep'&&this.t<0&&!c.night){this.mode='look';this.t=3}
   if(this.t>0)return;this.man=c.man;const r=Math.random();
   if(this.mode==='go'){this.mode=r<.5?'lie':'look';this.t=this.mode==='lie'?rnd(18,45):rnd(3,8);return}
-  if(r<.3&&near>1.6&&near<9){const a=rnd(-.9,.9)+c.man.yaw;this.man=c.man;this.goto(c.man.x+Math.sin(a)*1.0,c.man.z+Math.cos(a)*1.0);this.after='greet'}else if(r<.75){const q=pick(R);this.goto(q[0]+rnd(-.3,.3),q[1]+rnd(-.3,.3))}else{this.mode=pick(['look','lie']);this.t=rnd(5,20)}}
+  if(r<.3&&near>1.6&&near<9){const a=c.man.r>1?c.man.yaw+pick([-1.5,1.5]):rnd(-.9,.9)+c.man.yaw;this.man=c.man;this.goto(c.man.x+Math.sin(a)*(c.man.r>1?1.7:1),c.man.z+Math.cos(a)*(c.man.r>1?1.7:1));this.after='greet'}else if(r<.75){const q=pick(R);this.goto(q[0]+rnd(-.3,.3),q[1]+rnd(-.3,.3))}else{this.mode=pick(['look','lie']);this.t=rnd(5,20)}}
  goto(x,z){if(this.area!=='farm'&&!clear(this.x,this.z,x,z,this.man)){this.t=.6;return}this.tx=x;this.tz=z;this.mode='go';this.t=25}
  step(dt,c){this.think(dt,c);const T=c.T+this.k;let there=true;
   if(this.mode==='go'){there=this.walk(dt,.85);if(there){this.mode='look';this.t=rnd(4,9);if(this.after==='greet'){this.happy=7;this.after=0}}}
@@ -51,7 +51,7 @@ class Dog extends Beast{
 class Bird extends Beast{
  think(dt,c){this.t-=dt;if(this.mum){const d=Math.hypot(this.mum.x-this.x,this.mum.z-this.z);if(this.mode!=='go'&&(d>.42||this.t<0)){const a=rnd(0,6.28);this.tx=this.mum.x+Math.sin(a)*.26;this.tz=this.mum.z+Math.cos(a)*.26;this.mode='go';this.t=rnd(1,3)}else if(this.mode==='go'&&this.t<-3)this.mode='look';return}
   // step out of the way of people and dogs
-  for(const q of c.big){const dx=this.x-q.x,dz=this.z-q.z,d=Math.hypot(dx,dz);if(d<.85&&(q.v>.1||d<.45)&&this.mode!=='flee'){const k=1.5/(d||.1);this.tx=this.x+dx*k;this.tz=this.z+dz*k;this.mode='flee';this.t=1.6;return}}
+  for(const q of c.big){const dx=this.x-q.x,dz=this.z-q.z,d=Math.hypot(dx,dz);if(d<(q.r>1?1.3:.85)&&(q.v>.1||d<.45)&&this.mode!=='flee'){const k=1.5/(d||.1);this.tx=this.x+dx*k;this.tz=this.z+dz*k;this.mode='flee';this.t=1.6;return}}
   if(this.t>0)return;const r=Math.random();if(r<.52){this.mode='peck';this.t=rnd(3,8);return}if(r<.66){this.mode='look';this.t=rnd(1.5,4);return}for(let i=0;i<6;i++){const q=Math.random()<.55?[this.x+rnd(-.8,.8),this.z+rnd(-.6,.6)]:pick(ROAM.village.hen);const x=q[0]+rnd(-.25,.25),z=q[1]+rnd(-.25,.25);if(z<.25||z>3||x<-6.4||x>4)continue;if(clear(this.x,this.z,x,z)){this.tx=x;this.tz=z;this.mode='go';this.t=22;return}}this.t=1}
  step(dt,c){this.think(dt,c);const ch=!!this.mum,s=this.s;if(this.mode==='go'||this.mode==='flee'){if(this.walk(dt,this.mode==='flee'?1.1:ch?.42:.26)){this.mode=Math.random()<.7?'peck':'look';this.t=rnd(2,6)}}else this.v*=Math.exp(-dt*10);
   const T=c.T+this.k,b=this.b,h=b.Hips.w0.y;this.amt+=((this.v>.03?1:0)-this.amt)*(1-Math.exp(-dt*10));const A=this.amt,Tc=ch?.26:mix(.62,.30,cl(this.v/1.0)),S=this.v*Tc;this.ph=(this.ph+dt/Tc)%1;const P=this.ph*6.283;
@@ -68,10 +68,10 @@ class Bird extends Beast{
 }
 export class Animals{
  constructor(scene){this.scene=scene;this.all=[];this.dogs=[];this.birds=[]}
- async load(){const[{GLTFLoader},SK]=await Promise.all([import('./lib/GLTFLoader.js'),import('./lib/SkeletonUtils.js')]);const L=new GLTFLoader(),q=n=>L.loadAsync('assets/'+n+'.glb').then(g=>g.scene).catch(()=>null);const[tan,black,hen,cock,chick]=await Promise.all(['dog_tan','dog_black','hen','rooster','chick'].map(q));
-  const add=(K,g,x,z,s,o={})=>{if(!g)return null;const a=Object.assign(new K('',SK.clone(g),s),o);a.put(x,z);a.tx=x;a.tz=z;this.scene.add(a.o);this.all.push(a);(K===Dog?this.dogs:this.birds).push(a);return a};
+ async load(own){const[{GLTFLoader},SK]=await Promise.all([import('./lib/GLTFLoader.js'),import('./lib/SkeletonUtils.js')]);const L=new GLTFLoader(),q=n=>L.loadAsync('assets/'+n+'.glb').then(g=>g.scene).catch(()=>null);const[tan,black,hen,cock,chick]=await Promise.all(['dog_tan','dog_black','hen','rooster','chick'].map(q));
+  const add=(K,g,x,z,s,o={})=>{if(!g)return null;const c=SK.clone(g),lt={value:new THREE.Vector2(1,1)};c.traverse(q=>{if(q.isMesh)q.material=q.material.clone()});const a=Object.assign(new K('',c,s),o);a.light=lt;a.r=K===Dog?.24:o.mum?.05:.13;c.traverse(q=>{if(q.isMesh)own?.(q.material,lt)});a.put(x,z);a.tx=x;a.tz=z;this.scene.add(a.o);this.all.push(a);(K===Dog?this.dogs:this.birds).push(a);return a};
   add(Dog,tan,-1.0,2.6,1,{i:0});add(Dog,black,-5.2,2.7,1,{i:1});const h=add(Bird,hen,-.3,1.9,1);add(Bird,hen,2.3,1.7,.95);add(Bird,hen,-5.4,2.0,1.04);add(Bird,cock,.6,2.5,1);for(let i=0;i<4;i++)add(Bird,chick,-.3+rnd(-.3,.3),1.9+rnd(-.2,.2),rnd(.95,1.1),{mum:h})}
- step(dt,T,E,man,st,area,shown,H){const night=E.h>=20.5||E.h<5.6,m={x:man.position.x,z:man.position.z,v:st.speed||0,yaw:man.rotation.y},people=st.mode!=='sleep'&&st.area!=='farm';
+ step(dt,T,E,man,st,area,shown,H){const night=E.h>=20.5||E.h<5.6,m={x:man.position.x,z:man.position.z,v:st.speed||(st.mode==='chop'?.2:0),r:st.mode==='chop'?1.25:.5,yaw:man.rotation.y},people=st.mode!=='sleep'&&st.area!=='farm';
   // the tan dog goes up to the farm with him
   const tan=this.dogs[0],where=st.area==='farm'?'farm':'village';if(tan&&tan.area!==where){tan.area=where;const p=where==='farm'?[1.95,-.75]:[-1,2.6];tan.put(...p);tan.tx=p[0];tan.tz=p[1];tan.mode='look';tan.bed=null;tan.t=3}
   const far={x:99,z:99,v:0,yaw:0},big=[people?m:far,...this.dogs.filter(d=>d.area!=='farm')];

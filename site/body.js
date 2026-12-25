@@ -9,7 +9,9 @@ const KID={LeftArm:'LeftForeArm',LeftForeArm:'LeftHand',LeftUpLeg:'LeftLeg',Left
 const FIN=['Thumb','Index','Middle','Ring','Pinky'];
 
 // keyframe tracks: [time, ...values], eased between keys (4th arg 'in' accelerates for the strike)
-function track(keys,t){let i=0;while(i<keys.length-2&&t>=keys[i+1][0])i++;const a=keys[i],b=keys[i+1],u=cl((t-a[0])/(b[0]-a[0])),e=b[b.length-1]==='in'?u*u*u:b[b.length-1]==='out'?1-(1-u)**3:u*u*(3-2*u);const o=[];for(let k=1;k<a.length;k++)if(typeof a[k]==='number')o.push(lerp(a[k],b[k],e));return o}
+// smooth motion through the keys without stopping at each one; 'in' marks a strike that arrives at full speed
+function track(K,t){let i=0;while(i<K.length-2&&t>=K[i+1][0])i++;const a=K[i],b=K[i+1],h=b[0]-a[0],u=cl((t-a[0])/h),hit=k=>k&&k[k.length-1]==='in',o=[];
+ for(let k=1;k<a.length;k++){if(typeof a[k]!=='number')continue;const sl=(p,q)=>p&&q?(q[k]-p[k])/(q[0]-p[0]):0,d=sl(a,b),d0=sl(K[i-1],a),d1=sl(b,K[i+2]),lim=(x,y)=>x*y<=0?0:2*x*y/(x+y);const m0=hit(a)?d*1.2:lim(d0,d),m1=hit(b)?d*1.7:lim(d,d1),u2=u*u,u3=u2*u;o.push((2*u3-3*u2+1)*a[k]+(u3-2*u2+u)*h*m0+(3*u2-2*u3)*b[k]+(u3-u2)*h*m1)}return o}
 
 export class Body{
  constructor(root,clips){
@@ -62,23 +64,22 @@ export class Body{
   const head=V(x-.05,-.03+lift*(1-att),lerp(.66,1.32,R)),top=V(-.20+x*.10,1.17-.05*R,lerp(.12,.34,R)),ax=V().subVectors(top,head).normalize();
   p.tool={kind:'rake',axis:ax,R:top.clone().addScaledVector(ax,-.05),L:top.clone().addScaledVector(ax,-.62),wr:1,wl:1-att,tip:head};
   if(u>.36&&this.lu<=.36&&att<.3)this.events.push('rake');this.lu=u;p.feet=[V(.15,0,.12),V(-.14,0,-.16)];p.toe=[.25,-.45];p.watch=V(x*.8,.1,.95);return p}
- chopPose(att,dt){
-  const T=7.6;if(att<.5||(this.ct>2.2&&this.ct<4.4))this.ct=((this.ct??2)+dt)%T;const t=this.ct;
-  const hold=t<2.0||t>5.4;att=hold?att:0;
-  const p=this.calm();
-  // axe butt x,y,z then direction butt->head
-  const A=track([[0,.10,.93,.20,-.10,-.72,.68],[1.7,.10,.93,.20,-.10,-.72,.68],[2.15,.02,.93,.22,-.02,-.50,.86],[2.45,.02,.95,.23,-.05,-.40,.91],[2.85,-.02,1.22,.36,-.42,.62,.30],[3.25,.02,1.74,.24,-.05,.42,-.90],[3.42,.02,1.72,.38,0,.90,.10],[3.56,.0,.88,.30,0,-.32,.95,'in'],[3.66,.0,.70,.28,0,-.38,.92,'out'],[4.3,.0,.72,.27,0,-.40,.91],[4.9,.06,.88,.22,-.06,-.62,.76],[5.6,.10,.93,.20,-.10,-.72,.68],[T,.10,.93,.20,-.10,-.72,.68]],t);
+ chopPose(att,dt){ // set the log, both hands on the handle, lift, let the axe fall, settle
+  const T=9.2,HIT=4.42;if(att<.5||(this.ct>2.3&&this.ct<5.2))this.ct=((this.ct??2)+dt)%T;const t=this.ct;
+  const hold=t<2.1||t>6.6;att=hold?att:0;
+  const p=this.base('talk2',this.ping('talk2',.3),.22);p.hips.multiplyScalar(.08);const br=Math.sin(this.t*1.7)*.008;
+  const A=track([[0,.10,.93,.20,-.10,-.72,.68],[1.8,.10,.93,.20,-.10,-.72,.68],[2.4,.03,.93,.23,-.03,-.50,.86],[2.8,.02,.95,.25,-.03,-.42,.91],[3.3,.0,1.16,.36,-.16,.40,.62],[3.8,.01,1.52,.27,-.05,.80,-.42],[4.08,.01,1.60,.26,-.02,.86,-.40],[4.24,.0,1.46,.36,0,.72,.62],[HIT,.0,.88,.31,0,-.32,.95,'in'],[4.50,.0,.865,.31,0,-.335,.945],[5.3,.0,.87,.30,0,-.34,.94],[6.1,.05,.90,.24,-.05,-.60,.78],[6.9,.10,.93,.20,-.10,-.72,.68],[T,.10,.93,.20,-.10,-.72,.68]],t);
   const B=V(A[0],A[1],A[2]),d=V(A[3],A[4],A[5]).normalize();
-  const g=track([[0,.60],[1.9,.60],[2.4,.52],[2.85,.46],[3.25,.30],[3.56,.17,'in'],[4.3,.17],[4.9,.42],[5.6,.60],[T,.60]],t)[0]; // right hand slides on the handle
-  const L=track([[0,.12,-.02,0],[.35,.34,-.05,-.02],[.75,.88,-.24,.02],[1.05,.92,-.26,.02],[1.45,.34,-.04,.02],[1.75,.25,-.02,.0],[2.1,.14,-.02,0],[2.85,.03,.01,.05],[3.25,-.13,.05,.0],[3.42,-.08,.04,.05],[3.56,.40,-.10,-.14,'in'],[3.7,.52,-.16,-.15,'out'],[4.3,.40,-.09,-.10],[5.0,.14,-.02,0],[T,.12,-.02,0]],t);
-  this.bend(p,L[0]*(1-att*.9),V(1,0,0),['Hips','Spine','Spine1','Spine2']);p.hips.y+=L[1];p.hips.z+=L[2];
-  const pick=sm(.3,.75,t)*(1-sm(1.35,1.75,t)); // left hand fetches the next log
-  if(pick>0)this.bend(p,.35*sm(.3,.8,t)*(1-sm(1.0,1.35,t)),V(0,1,0),['Spine','Spine1','Spine2']);
-  p.tool={kind:'axe',axis:d,R:B.clone().addScaledVector(d,g),L:B.clone().addScaledVector(d,.05),wr:1,wl:(1-att)*(1-pick)*sm(1.6,2.1,t)*(1-sm(4.9,5.5,t)),butt:B};
-  const lg=track([[0,.52,.10,.30],[.8,.52,.13,.34],[1.0,.52,.14,.36],[1.4,.10,.50,.74],[1.6,.0,.42,.86],[T,0,.42,.86]],t);
-  p.log={pos:V(lg[0],lg[1],lg[2]),show:t<3.56,held:t>.75&&t<1.6};if(pick>0){p.tool.pickL=V(lg[0]+.055,lg[1]+.05,lg[2]-.02);p.tool.wp=pick}
-  p.feet=[V(.19,0,.06),V(-.19,0,-.05)];p.toe=[.22,-.25];p.watch=t<1.2?V(.5,.1,.4):V(0,.4,.86);
-  if(this.pt<3.56&&t>=3.56)this.events.push('chop');if(this.pt<1.58&&t>=1.58&&t<2)this.events.push('set');if(this.pt>t)this.events.push('newlog');this.pt=t;return p}
+  const g=track([[0,.58],[2.0,.58],[2.7,.52],[3.3,.46],[3.9,.30],[HIT,.17,'in'],[5.3,.17],[6.1,.42],[6.9,.58],[T,.58]],t)[0];
+  const L=track([[0,.10,-.015,0],[.45,.30,-.04,-.02],[.95,.74,-.20,.02],[1.25,.76,-.21,.02],[1.65,.30,-.04,.02],[2.0,.20,-.02,.0],[2.6,.13,-.02,0],[3.3,.05,-.01,.02],[3.9,-.06,.01,.0],[4.08,-.07,.015,.0],[4.24,.08,-.02,-.05],[HIT,.36,-.09,-.11,'in'],[4.6,.40,-.105,-.12],[5.3,.34,-.08,-.09],[6.2,.14,-.02,0],[T,.10,-.015,0]],t);
+  this.bend(p,(L[0]+br)*(1-att*.8),V(1,0,0),['Hips','Spine','Spine1','Spine2']);p.hips.y+=L[1];p.hips.z+=L[2];
+  const pick=sm(.4,.95,t)*(1-sm(1.55,2.0,t)); // left hand fetches the next log
+  if(pick>0)this.bend(p,.28*sm(.35,.95,t)*(1-sm(1.2,1.65,t)),V(0,1,0),['Spine','Spine1','Spine2']);
+  p.tool={kind:'axe',axis:d,R:B.clone().addScaledVector(d,g),L:B.clone().addScaledVector(d,.05),wr:1,wl:(1-att)*(1-pick)*sm(1.9,2.5,t)*(1-sm(6.0,6.7,t)),butt:B};
+  const lg=track([[0,.52,.10,.30],[.95,.52,.13,.34],[1.2,.52,.14,.36],[1.6,.10,.50,.74],[1.85,.0,.42,.86],[T,0,.42,.86]],t);
+  p.log={pos:V(lg[0],lg[1],lg[2]),show:t<HIT,held:t>.9&&t<1.85};if(pick>0){p.tool.pickL=V(lg[0]+.055,lg[1]+.05,lg[2]-.02);p.tool.wp=pick}
+  p.feet=[V(.19,0,.06),V(-.19,0,-.05)];p.toe=[.22,-.25];p.watch=t<1.4?V(.5,.1,.4):V(0,.4,.86);
+  if(this.pt<HIT&&t>=HIT)this.events.push('chop');if(this.pt<1.84&&t>=1.84&&t<2.2)this.events.push('set');if(this.pt>t)this.events.push('newlog');this.pt=t;return p}
  sitPose(talk,seat){
   const p=this.base('talk2',this.ping('talk2',.6),.5),g=this.base('talk',this.ping('talk',.9),.85);p.hips.set(0,0,0);
   for(const n of['LeftShoulder','LeftArm','LeftForeArm','LeftHand','RightShoulder','RightArm','RightForeArm','RightHand','Spine1','Spine2','Neck','Head'])p.q[n].slerp(g.q[n],talk*.8);
@@ -108,7 +109,7 @@ export class Body{
   if(st.mode!==this.mode){this.from=this.asleep||this.mode==='sleep'?null:this.last;if(st.mode==='walk')this.ph=.02;this.fade=0;this.mode=st.mode}
   let p=make(this.mode);
   if(p.tool.kind&&p.tool.kind!=='pick'&&this.att>.02){ // free hand and chest talk while he holds the tool
-   const g=this.base('talk',this.ping('talk',.9),.9),a=this.att*(this.mode==='chop'&&this.ct>2&&this.ct<5.4?0:1);for(const n of['LeftShoulder','LeftArm','LeftForeArm','LeftHand'])p.q[n].slerp(g.q[n],a*(.25+.75*this.tk))}
+   const g=this.base('talk',this.ping('talk',.9),.9),a=this.att*(this.mode==='chop'&&this.ct>2&&this.ct<6.6?0:1);for(const n of['LeftShoulder','LeftArm','LeftForeArm','LeftHand'])p.q[n].slerp(g.q[n],a*(.25+.75*this.tk))}
   this.fade=Math.min(1,this.fade+dt/.55);
   if(this.from&&this.fade<1){const e=sm(0,1,this.fade),f=this.from;for(const n in p.q)p.q[n].copy(f.q[n].clone().slerp(p.q[n],e));p.hips.lerpVectors(f.hips,p.hips,e);
    for(const w of['wr','wl'])p.tool[w]=lerp(f.tool[w]*(f.tool.kind===p.tool.kind?1:0),p.tool[w],e);if(!p.tool.kind&&f.tool.kind){p.tool.wr=p.tool.wl=0}
@@ -168,7 +169,7 @@ export class Body{
   this.blink-=dt;if(this.blink<-.16)this.blink=1.6+Math.random()*3.6;this.lid=lerp(this.lid||0,this.asleep?(st.wake?.42:1):0,1-Math.exp(-dt*(this.asleep?2.2:8)));const bl=Math.max(this.lid,this.blink<0?Math.sin(cl(-this.blink/.16)*Math.PI):0);
   const sp=st.voice?1:0;this.syl=(this.syl||0)-dt;if(this.syl<0){this.syl=.09+Math.random()*.11;const lv=st.level>=0?st.level:-1;this.vt=sp?[lv>=0?lv*.75:Math.random()<.16?.03:.18+Math.random()*.42,Math.random(),Math.random()]:[0,0,0]}if(sp&&st.level>=0)this.vt[0]=st.level*.75;
   this.v=this.v||[0,0,0];for(let i=0;i<3;i++)this.v[i]=lerp(this.v[i],this.vt[i]*sp,1-Math.exp(-dt*19));const[j,ro,wi]=this.v;const smile=lerp(this.sm||0,st.smile||0,1-Math.exp(-dt*3));this.sm=smile;
-  const effort=this.mode==='chop'&&this.ct>3.1&&this.ct<3.8?sm(3.1,3.5,this.ct)*(1-sm(3.6,3.8,this.ct)):0;
+  const effort=this.mode==='chop'&&this.ct>3.5&&this.ct<4.7?sm(3.6,4.1,this.ct)*(1-sm(4.42,4.7,this.ct))*.7:0;
   const m={jawOpen:j*.62+effort*.06,mouthFunnel:ro*j*.55,mouthPucker:ro*(1-wi)*j*.4,mouthLowerDown_L:j*.35,mouthLowerDown_R:j*.35,mouthUpperUp_L:j*.16,mouthUpperUp_R:j*.16,mouthStretch_L:wi*j*.25,mouthStretch_R:wi*j*.25,mouthSmile_L:smile*.42*(1-j*.4),mouthSmile_R:smile*.40*(1-j*.4),cheekSquint_L:smile*.35,cheekSquint_R:smile*.35,eyeSquint_L:smile*.22+effort*.6,eyeSquint_R:smile*.22+effort*.6,browInnerUp:Math.max(0,Math.sin(this.t*.8+j*2))*.18*this.tk,browOuterUp_L:.12*this.tk*wi,browOuterUp_R:.12*this.tk*wi,browDown_L:effort*.5,browDown_R:effort*.5,mouthPress_L:effort*.5,mouthPress_R:effort*.5,eyeBlink_L:bl,eyeBlink_R:bl};
   for(const o of this.morphs)for(const k in m){let i=o.morphTargetDictionary[k];if(i===undefined)i=o.morphTargetDictionary[k.replace('_L','Left').replace('_R','Right')];if(i!==undefined)o.morphTargetInfluences[i]=m[k]}
   const H=wq.Head.clone().multiply(this.rest.Head.clone().invert());for(const n of['EyeL','EyeR']){const o=this.b[n];if(!o)continue;const d=V().subVectors(this.lk,wp[n]).normalize().applyQuaternion(H.clone().invert());const y=cl(Math.atan2(d.x,d.z),-.5,.5)+Math.sin(this.t*.63)*Math.sin(this.t*1.9)*.02,x=cl(-Math.asin(cl(d.y,-1,1)),-.35,.35);const sd=n==='EyeL'?1:-1,r=new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y+sd*this.eyeOut,0,'YXZ'));o.position.copy(o.userData.p0);o.position.x+=sd*this.eyeGap;
