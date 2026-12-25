@@ -230,6 +230,11 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
   if(world.view==='room'){const c=V(.98,.50,-2.62).sub(ey);ty=Math.atan2(-c.x,-c.z);fov=port?64-22*e:46-10*e;if(e>.5&&sl&&here){const f=V(.52,.55,-2.62).sub(ey);ty=Math.atan2(-f.x,-f.z);c.copy(f)}tp=Math.atan2(c.y,Math.hypot(c.x,c.z))-(port?fov*R*.15:0)}
   else{const vis=here&&(world.view!=='street'||man.position.x<-3),c=(vis?V(man.position.x,man.position.y+(port?.62+(world.view==='farm'?.42*e:0):.95),man.position.z):world.view==='street'?V(-9.5,.35,7.6):world.view==='farm'?V(.6,1,-3):V(-1.8,.4,1.2)).sub(ey),D=c.length();ty=Math.atan2(-c.x,-c.z);fov=port?(world.view==='street'?cl(330/D,24,52):48)-(world.view==='farm'?5:13)*e:36-9*e;tp=Math.atan2(c.y,Math.hypot(c.x,c.z))-(port?fov*R*(vh<720?.21:.15):0)}
   if(world.task==='cook'&&world.view==='house'&&here){const q=cook.frame(cam.aspect,e,ey);ty=q.ty;tp=q.tp;fov=q.fov}
+  // how near we stand: a set number of metres from top to bottom of a phone screen, with his head about a third of the way down
+  if(port&&here&&!sl&&body?.wp.Head&&!E.inside&&world.view!=='room'&&(world.view!=='street'||man.position.x<-3)){
+   const h=man.localToWorld(body.wp.Head.clone()),q=world.near=world.near&&!world.snapL&&!world.snap?world.near.lerp(h,1-Math.exp(-dt*1.6)):h,c=q.clone().sub(ey),D=c.length(),ck2=world.task==='cook';
+   const [far,mid2,close]=ck2?[3.1,2.45,2.05]:world.task==='sit'?[2.9,2.0,1.55]:[3.7,2.5,1.65],M=e<.5?mix(far,mid2,e*2):mix(mid2,close,e*2-1);
+   fov=2*Math.atan(M/2/D)/R;ty=Math.atan2(-c.x,-c.z);tp=Math.atan2(c.y,Math.hypot(c.x,c.z))-Math.atan((1-2*mix(.36,.33,e))*M/2/D)}
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),mid=-cur.head0;if(!world.user&&!drag){const k=world.snap?1:1-Math.exp(-dt*1.1);if(world.snap)cf=fov;world.yaw+=wrap(ty-world.yaw)*k;world.pitch+=(tp-world.pitch)*k}world.snap=0;
   cf+=(fov-cf)*(1-Math.exp(-dt*1.5));if(world.hold)cf=world.hold.fov(cam.aspect);cam.fov=cf;const hv=cf*R/2,hh=Math.atan(Math.tan(hv)*cam.aspect),lim=Math.max(0,cur.lonr-hh*1.06);pan(dt,-lim,lim,cur.lor+hv*1.03,cur.hir-hv*1.03,wrap,mid);world.yaw=mid+cl(wrap(world.yaw-mid),-lim,lim);world.pitch=cl(world.pitch,cur.lor+hv*1.03,cur.hir-hv*1.03);
   if(world.hold){world.yaw=world.hold.yaw;world.pitch=world.hold.pitch;glide=null} // the launch picture never moves
