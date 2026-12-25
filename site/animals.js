@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],ang=(y,z)=>Math.atan2(z,y),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // things on the ground to walk round (x, z, radius)
-const BLOCK=[[-1.45,1.0,.35],[-5.2,.35,.4],[-1.15,.62,.3],[-.75,1.05,.3],[-1.75,1.55,.45],[1.35,1.95,.45],[4.7,.6,.35]];
+export const BLOCK=[[-1.45,1.0,.35],[-5.2,.35,.4],[-1.15,.62,.3],[-.75,1.05,.3],[-1.75,1.55,.45],[1.35,1.95,.45],[4.7,.6,.35]];
 const ROAM={village:{hen:[[-1.2,2.0],[-.4,1.7],[.3,2.3],[-1.9,2.55],[-4.6,3.0],[2.2,1.5],[.1,.55],[-.1,2.75],[-5.6,1.5],[-.6,.35],[2.9,2.2]],dog:[[-1.0,2.7],[.4,2.8],[-5.3,2.4],[-3.0,3.2],[-6.0,4.6],[2.5,2.6],[-7.2,6.2],[-1.9,.62]]},farm:{dog:[[1.95,-.75],[1.6,-.15],[2.1,-1.5]]}};
 // the coffee mat: nobody walks on it
 const onMat=(x,z)=>x>-4.95&&x<-2.05&&z>1.38&&z<2.72;

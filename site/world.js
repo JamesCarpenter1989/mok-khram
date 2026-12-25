@@ -5,14 +5,15 @@ import {Body} from './body.js';
 import {Garment,Washing} from './cloth.js';
 import {Animals} from './animals.js';
 import {Film} from './film.js';
+import {Cook,COOK} from './cook.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // what he does, where he stands (x, z on the ground), which view shows it, what he wears
 export const PLACE={rake:{p:[-3.35,1.02],yaw:0,coat:'camo',area:'village',view:'house'},chop:{p:[1.055,1.14],yaw:.35,coat:'camo',area:'village',view:'house'},sit:{p:[-2.5,.115],yaw:.12,coat:'hmong',area:'village',view:'house'},
- shop:{p:[-8.551,8.85],yaw:-.186,coat:'hmong',area:'village',view:'street'},farm:{p:[1.02,-1.42],yaw:-1.15,coat:'camo',area:'farm',view:'farm'},sleep:{p:[2.0,-2.62],yaw:0,coat:'hmong',area:'room',view:'room'}};
+ shop:{p:[-8.551,8.85],yaw:-.186,coat:'hmong',area:'village',view:'street'},farm:{p:[1.02,-1.42],yaw:-1.15,coat:'camo',area:'farm',view:'farm'},sleep:{p:[2.0,-2.62],yaw:0,coat:'hmong',area:'room',view:'room'},cook:COOK};
 // how light his skin is (multiplies the skin texture)
 const SKIN=self.SKIN||[1.36,1.42,1.46];
 export const VIEWS={house:{area:'village'},street:{area:'village'},farm:{area:'farm'},room:{area:'room'}};
-export const plan=h=>h<5.4||h>=22.2?'sleep':h<6.6?'sit':h<9.6?'farm':h<12?'rake':h<13.4?'sit':h<15.4?'rake':h<17?'chop':h<18.2?'shop':'sit';
+export const plan=h=>h<5.4||h>=22.2?'sleep':h<6.6?'sit':h<9.6?'farm':h<12?'rake':h<13.4?'sit':h<15.4?'rake':h<17?'chop':h<18.3?'shop':h<20.6?'cook':'sit';
 const YARD=[[-2.7,.62],[-1.55,.36],[-.35,.36],[.45,.75]],TOSHOP=[[-4.75,1.25],[-5.93,3.34],[-7.1,5.43],[-8.25,7.45],[-8.42,8.1]];
 // sun over Nan in late December; the village faces compass 310
 const sunAt=h=>{const la=19.4*R,de=-23.3*R,H=(h-12.33)*15*R,el=Math.asin(Math.sin(la)*Math.sin(de)+Math.cos(la)*Math.cos(de)*Math.cos(H)),az=Math.atan2(-Math.cos(de)*Math.sin(H),Math.sin(de)*Math.cos(la)-Math.cos(de)*Math.cos(H)*Math.sin(la))-310*R;return{el,d:V(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el))}};
@@ -73,7 +74,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  float vz=(D+(D<20.?.03:0.))*dot(d,fw);gl_FragDepth=clamp(.5*(pj.x+pj.y/-vz)/-1.+.5,0.,1.);}`}));
- bg.frustumCulled=false;bg.renderOrder=-10;scene.add(bg);
+ bg.frustumCulled=false;bg.renderOrder=-10;scene.add(bg);bg.material.fragmentShader=Cook.light(bg.material.fragmentShader);
 
  const key=new THREE.DirectionalLight('#fff',1);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-1.5,right:1.5,top:1.7,bottom:-1.5,near:.1,far:20});key.shadow.bias=-.0006;key.shadow.normalBias=.012;key.shadow.radius=2.2;const dome=new THREE.HemisphereLight('#fff','#765',1),fill=new THREE.DirectionalLight('#fff',0);fill.castShadow=true;fill.shadow.mapSize.set(1024,1024);Object.assign(fill.shadow.camera,{left:-1.5,right:1.5,top:1.7,bottom:-1.5,near:.1,far:20});fill.shadow.bias=-.0012;fill.shadow.normalBias=.02;fill.shadow.radius=9;const probe=new THREE.LightProbe();probe.intensity=1;scene.add(key,key.target,fill,fill.target,probe);
  const lamps=[0,1,2].map(()=>{const l=new THREE.PointLight('#ffb066',0,14,2);scene.add(l);return l});
@@ -81,10 +82,11 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
 
  total+=6;const V0=await js('ground.json'),F0=await js('ground_farm.json'),clips=await js('clips.json'),LB=await js('light.json');const Hv=grid(V0.x0!==undefined?V0:{x0:-9,y0:-3.4,d:.25,h:V0.h}),Hf=grid(F0),H=(x,z)=>world.area==='farm'?Hf(x,z):world.area==='room'?0:Hv(x,z);
  const ownOf=(m,u)=>{for(const q of[].concat(m)){if(!q.isMeshStandardMaterial||q.defines?.OWN!==undefined)continue;const k0=q.customProgramCacheKey(),pr=q.onBeforeCompile;q.defines={...q.defines,OWN:''};q.onBeforeCompile=(s,r)=>{pr?.call(q,s,r);s.uniforms.own=u};q.customProgramCacheKey=()=>'own'+k0}};
- const LS={v:new THREE.Vector2(1,1)},lengLight={value:LS.v},washLight={value:new THREE.Vector2(1,1)};
+ const LS={v:new THREE.Vector2(1,1)},lengLight={value:LS.v},propLight={value:new THREE.Vector2(1,1)},washLight={value:new THREE.Vector2(1,1)};
  const world={task:'rake',view:'house',area:'village',user:0,yaw:0,pitch:0,zoom:0,events:[],onEvent:()=>{},hour:null,place:PLACE,views};
  const gust=(x,y,z,t,o)=>{const g=(.45+.9*sm(.1,.8,.5+.5*Math.sin(x*.32-t*.62+Math.sin(z*.4+t*.21)*1.3))*(.6+.4*Math.sin(t*.37)))*U.wind.value*(world.area==='room'?.05:1);o[0]=(1.5+.5*Math.sin(t*2.1+x*2.4+z))*g;o[1]=.25*Math.sin(t*1.7+x*3)*g;o[2]=(.75*Math.sin(t*1.13+x*1.1)+.35*Math.sin(t*3.3+z*2+y*3))*g};
 
+ const cook=new Cook(scene,{ownOf,light:propLight,H:Hv,U,cam,r});world.cook=cook;
  // ---- Leng
  const root=new THREE.Group(),man=new THREE.Group();man.add(root);scene.add(man);let body=null,coat='',garments=[],mats=[];
  const st={mode:'rake',attend:0,talk:0,voice:false,nod:0,smile:.25,seat:{y:.42,z:0},speed:0,ground:null,level:-1};
@@ -129,7 +131,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
  const strings=[];for(let i=0;i<22;i++){const t=(i+.5)/22,c=['#ff8f6a','#ffc27a','#ff7aa0','#ffe0a0'][i%4];strings.push(bulb(B(.10+2.2*t,3.52,1.885-.16*Math.sin(t*Math.PI*3)**2),c,.0075))}
  const outs=[];const pane=new THREE.Mesh(new THREE.PlaneGeometry(.47,.80),new THREE.MeshBasicMaterial({color:'#ffb566'}));pane.position.copy(B(1.18,.20,3.12));scene.add(pane);
  const wash=[];const animals=new Animals(scene);
- world.loadExtras=async()=>{const j=await js('extras.json').catch(()=>null);if(j){const cs0={0:linen('#b9b3a8'),1:linen('#24396a'),2:linen('#86383f'),3:linen('#20222b'),4:linen('#a08040')};for(const w of j.washing)wash.push(new Washing(scene,w,washLight,ownOf,jt('linenn.jpg')));for(const l of j.bulbs||[])outs.push(bulb(B(...l.p),l.c,.035));{const q=j.bulbs?.[0]?.p;if(q){const c=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.5,6),new THREE.MeshStandardMaterial({color:'#15120f'}));c.position.copy(B(q[0],q[1],q[2]+.28));bulbs.add(c)}}for(const k in j.place||{})Object.assign(PLACE[k],j.place[k])}await animals.load(ownOf).catch(e=>console.warn('animals',e));if(E.h!==undefined)animals.settle(E)};
+ world.loadExtras=async()=>{await cook.load().catch(e=>console.warn('cook',e));const j=await js('extras.json').catch(()=>null);if(j){const cs0={0:linen('#b9b3a8'),1:linen('#24396a'),2:linen('#86383f'),3:linen('#20222b'),4:linen('#a08040')};for(const w of j.washing)wash.push(new Washing(scene,w,washLight,ownOf,jt('linenn.jpg')));for(const l of j.bulbs||[])outs.push(bulb(B(...l.p),l.c,.035));{const q=j.bulbs?.[0]?.p;if(q){const c=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.5,6),new THREE.MeshStandardMaterial({color:'#15120f'}));c.position.copy(B(q[0],q[1],q[2]+.28));bulbs.add(c)}}for(const k in j.place||{})Object.assign(PLACE[k],j.place[k])}await animals.load(ownOf).catch(e=>console.warn('animals',e));if(E.h!==undefined)animals.settle(E)};
 
  // ---- moving about
  const place=k=>{const q=PLACE[k];if(k==='sleep'){man.position.set(q.p[0],.478,q.p[1]);const m=new THREE.Matrix4().makeBasis(V(0,0,-1),V(-1,0,0),V(0,1,0));man.quaternion.setFromRotationMatrix(m);return}man.rotation.set(0,q.yaw,0);man.position.set(q.p[0],H(...q.p),q.p[1])};
@@ -198,13 +200,14 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
   bl.visible=here&&st.mode==='sleep';if(bl.visible)blanket(T);
   for(let i=halves.length-1;i>=0;i--){const h=halves[i];h.age+=dt;h.o.visible=VIEWS[world.view].area==='village';if(!h.rest){h.v.y-=9.8*dt;h.o.position.addScaledVector(h.v,dt);h.o.rotateOnWorldAxis(h.ax,h.w*dt);const g=Hv(h.o.position.x,h.o.position.z)+.055;if(h.o.position.y<g){h.o.position.y=g;h.v.y*=-.25;h.v.x*=.5;h.v.z*=.5;h.w*=.35;h.hit=(h.hit||0)+1;if(h.hit>2)h.rest=1}}if(h.rest){const u=V(0,1,0).applyQuaternion(h.o.quaternion),f=V(u.x,0,u.z);if(f.lengthSq()>.01)h.o.quaternion.premultiply(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(u,f.normalize()),1-Math.exp(-dt*9)))}if(h.age>21){scene.remove(h.o);halves.splice(i,1)}}
   const vill=VIEWS[world.view].area==='village';for(const w of wash){w.mesh.visible=vill;if(vill)w.step(dt,gust,T)}st.area=world.area;animals.step(dt,T,E,man,st,VIEWS[world.view].area,1,VIEWS[world.view].area==='farm'?Hf:Hv);
+  cook.lightE=E.day;cook.step(dt,T,E.h,man,st,vill,E.lampv,body,animals);
   // small lights
   const lv=E.lampv;pane.visible=vill;pane.material.color.setRGB(.75*lv,.36*lv,.13*lv).addScalar(.004*E.day);for(const q of outs){q[0].visible=q[1].visible=vill;q[0].material.color.set('#ffd9a0').multiplyScalar(.10+lv*3);q[1].material.opacity=.42*lv}for(const q of strings){q[0].visible=q[1].visible=E.inside;q[0].material.color.set(q[1].material.color).multiplyScalar(.15+lv*1.1);q[1].material.opacity=.22*lv}
   // light on the live figures matches the scene around them
   focus.copy(st.mode==='sleep'?V(1.1,.45,-2.62):man.position);const cs=E.inside?0:cloud(focus.x+E.k.d.x/Math.max(E.k.d.y,.12)*420,focus.z+E.k.d.z/Math.max(E.k.d.y,.12)*420);const want=here?litAt(V(focus.x,focus.y+.03,focus.z))*.6+.4*litAt(V(focus.x,focus.y+1.1,focus.z)):1;lit+=(want-lit)*(world.snapL?1:1-Math.exp(-dt*3));
   // the light measured at this spot: open sky, bounced sun and lamps, as spherical harmonics
   const ck=1-.74*cs,lv2=lv;shAt(focus.x,focus.y+(st.mode==='sleep'?.3:.95),focus.z,ck,lv2,SH);const L0=lumSH(SH);
-  key.color.setRGB(E.sc[0],E.sc[1],E.sc[2]);key.intensity=Math.PI*ck*(E.inside?.35:1);lengLight.value.set(lit*.84,E.inside?1.2:1.18+.72*(1-Math.min(1,lit))*E.day+.95*(1-E.day)); // a touch of fill, as on a film set
+  key.color.setRGB(E.sc[0],E.sc[1],E.sc[2]);key.intensity=Math.PI*ck*(E.inside?.35:1);lengLight.value.set(lit*.84,E.inside?1.2:1.18+.72*(1-Math.min(1,lit))*E.day+.95*(1-E.day));propLight.value.copy(lengLight.value);if(!E.inside)lengLight.value.y+=(world.nightFill??2.6)*(1-E.day); // a touch of fill, as on a film set
   // the stronger side of that light is a soft shadowed lamp of its own, the rest wraps round
   {const lx=SH[9]*.3+SH[10]*.6+SH[11]*.1,ly=SH[3]*.3+SH[4]*.6+SH[5]*.1,lz=SH[6]*.3+SH[7]*.6+SH[8]*.1,n=Math.hypot(lx,ly,lz)||1e-6,e=.62*n/.4886;const d=V(lx/n,Math.max(.12,ly/n),lz/n).normalize();fdir.lerp(d,world.snapL?1:1-Math.exp(-dt*2)).normalize();const l0=Math.max(1e-6,SH[0]*.3+SH[1]*.6+SH[2]*.1);
    for(let c=0;c<3;c++){const k=SH[c]/l0*e;fc[c]=k;SH[c]-=.2821*k*.72;SH[3+c]-=.4886*k*fdir.y;SH[6+c]-=.4886*k*fdir.z;SH[9+c]-=.4886*k*fdir.x}
@@ -214,12 +217,13 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
   const rel=(x,y,z,o,p)=>{shAt(x,y,z,ck,lv2,SH2);o.value.set(E.inside?0:litAt(V(x,p,z)),cl(lumSH(SH2)/Math.max(L0,1e-6),.05,6))};if(vill&&wash.length)rel(-5,1.25,.85,washLight,1.2);
   for(const a of animals.all)if(a.o.visible&&(a.lk0=(a.lk0||0)-dt)<0){a.lk0=.2;rel(a.x,a.y+.25,a.z,a.light,a.y+.1)}
   // soft contact shade where feet and bodies meet the ground
-  {const C=U.con.value;let i=0;const put=(x,y,z,r)=>{if(i<16)C[i++].set(x,y,z,r)};if(here&&body&&st.mode!=='sleep'){for(const n of['LeftFoot','RightFoot']){const q=man.localToWorld(body.wp[n].clone().setZ(body.wp[n].z+.06));put(q.x,Math.max(q.y-.10,man.position.y),q.z,.15)}put(man.position.x,man.position.y,man.position.z,-.42)}for(const a of animals.all)if(a.o.visible)put(a.x,a.y,a.z,a.r);while(i<16)C[i++].set(0,-99,0,1)}
+  {const C=U.con.value;let i=0;const put=(x,y,z,r)=>{if(i<16)C[i++].set(x,y,z,r)};if(here&&body&&st.mode!=='sleep'){for(const n of['LeftFoot','RightFoot']){const q=man.localToWorld(body.wp[n].clone().setZ(body.wp[n].z+.06));put(q.x,Math.max(q.y-.10,man.position.y),q.z,.15)}put(man.position.x,man.position.y,man.position.z,-.42)}cook.shade(put);for(const a of animals.all)if(a.o.visible)put(a.x,a.y,a.z,a.r);while(i<16)C[i++].set(0,-99,0,1)}
   const near=(cur.lamps||[]).map(q=>({p:B(...q[0]),e:q[1],c:q[2]})).sort((a,b)=>a.p.distanceTo(focus)-b.p.distanceTo(focus));lamps.forEach((l,i)=>{const q=near[i];l.intensity=q?q.e/(4*Math.PI*Math.PI)*lv*1.25:0;if(q){l.position.copy(q.p);l.color.setRGB(...q.c)}});
   // camera
   world.user=Math.max(0,world.user-dt);const port=cam.aspect<1,ey=cur.eye,sl=st.mode==='sleep',e=world.zoom;let ty,tp,fov;
   if(world.view==='room'){const c=V(.98,.50,-2.62).sub(ey);ty=Math.atan2(-c.x,-c.z);fov=port?64-22*e:46-10*e;if(e>.5&&sl&&here){const f=V(.52,.55,-2.62).sub(ey);ty=Math.atan2(-f.x,-f.z);c.copy(f)}tp=Math.atan2(c.y,Math.hypot(c.x,c.z))-(port?fov*R*.15:0)}
   else{const vis=here&&(world.view!=='street'||man.position.x<-3),c=(vis?V(man.position.x,man.position.y+(port?.62+(world.view==='farm'?.42*e:0):.95),man.position.z):world.view==='street'?V(-9.5,.35,7.6):world.view==='farm'?V(.6,1,-3):V(-1.8,.4,1.2)).sub(ey),D=c.length();ty=Math.atan2(-c.x,-c.z);fov=port?(world.view==='street'?cl(330/D,24,52):48)-(world.view==='farm'?5:13)*e:36-9*e;tp=Math.atan2(c.y,Math.hypot(c.x,c.z))-(port?fov*R*(vh<720?.21:.15):0)}
+  if(world.task==='cook'&&world.view==='house'&&here){const q=cook.frame(cam.aspect,e,ey);ty=q.ty;tp=q.tp;fov=q.fov}
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),mid=-cur.head0;if(!world.user&&!drag){const k=world.snap?1:1-Math.exp(-dt*1.1);if(world.snap)cf=fov;world.yaw+=wrap(ty-world.yaw)*k;world.pitch+=(tp-world.pitch)*k}world.snap=0;
   cf+=(fov-cf)*(1-Math.exp(-dt*1.5));cam.fov=cf;const hv=cf*R/2,hh=Math.atan(Math.tan(hv)*cam.aspect),lim=Math.max(0,cur.lonr-hh*1.06);world.yaw=mid+cl(wrap(world.yaw-mid),-lim,lim);world.pitch=cl(world.pitch,cur.lor+hv*1.03,cur.hir-hv*1.03);
   cam.rotation.set(world.pitch+Math.sin(T*.31)*.0014,world.yaw+Math.sin(T*.23)*.0018,0);cam.position.copy(ey);cam.updateProjectionMatrix();cam.updateMatrixWorld();

@@ -17,3 +17,7 @@ dog_tan.glb, dog_black.glb
 
 hen.glb, rooster.glb, chick.glb
   Made from scratch in code (geometry, rig, feather textures). No outside assets.
+
+Evening cooking: credits
+cook.glb: stove, pot, baskets, food and tools modelled from scratch in code. Surface pictures worked up from the project's Poly Haven textures (CC0),
+  plus Metal009 from ambientCG (CC0) and rock_05 from Poly Haven (CC0), both taken from the npm package aframe-enviropacks 0.10.0. Weave, leaf, enamel and ash are drawn in code.
