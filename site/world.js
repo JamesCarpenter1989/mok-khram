@@ -46,7 +46,7 @@ export async function start(canvas,onLoad){let world_pace=()=>{};
   o.probe=suns.map(s=>{const c=document.createElement('canvas');c.width=360;c.height=Math.round(360*s.image.height/s.image.width);const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(s.image,0,0,c.width,c.height);return g.getImageData(0,0,c.width,c.height)});return views[n]=o}
 
  const sRT=new THREE.WebGLRenderTarget(2048,2048,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter}),sCam=new THREE.OrthographicCamera(-1,1,1,-1,.1,40),blank=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);blank.needsUpdate=true;
- const U={con:{value:Array.from({length:16},()=>new THREE.Vector4(0,-99,0,1))},expoK:{value:1},sky:{value:blank},dep:{value:blank},lamp:{value:blank},s0:{value:blank},s1:{value:blank},m0:{value:V()},m1:{value:V()},iv:{value:new THREE.Matrix4()},pj:{value:new THREE.Vector2()},fw:{value:V()},eye:{value:V()},sm:{value:sRT.texture},sv:{value:new THREE.Matrix4()},t:{value:0},px:{value:new THREE.Vector2()},ang:{value:new THREE.Vector4()},k:{value:V()},sunD:{value:V()},moonD:{value:V()},sunC:{value:V()},skyC:{value:V()},keyD:{value:V()},lampC:{value:0},zen:{value:V()},hor:{value:V()},glow:{value:V()},fog:{value:new THREE.Vector4()},night:{value:0},cover:{value:.4},wt:{value:0},wind:{value:1},indoor:{value:0},sha:{value:1},fade:{value:1}};
+ const U={con:{value:Array.from({length:16},()=>new THREE.Vector4(0,-99,0,1))},expoK:{value:1},sky:{value:blank},dep:{value:blank},lamp:{value:blank},s0:{value:blank},s1:{value:blank},m0:{value:V()},m1:{value:V()},iv:{value:new THREE.Matrix4()},pj:{value:new THREE.Vector2()},fw:{value:V()},eye:{value:V()},sm:{value:sRT.texture},sv:{value:new THREE.Matrix4()},t:{value:0},px:{value:new THREE.Vector2()},ang:{value:new THREE.Vector4()},k:{value:V()},sunD:{value:V()},moonD:{value:V()},sunC:{value:V()},skyC:{value:V()},keyD:{value:V()},lampC:{value:0},zen:{value:V()},hor:{value:V()},glow:{value:V()},fog:{value:new THREE.Vector4()},night:{value:0},cover:{value:.4},wt:{value:0},wind:{value:1},indoor:{value:0},sha:{value:1},fade:{value:1},oS:{value:blank},oD:{value:blank},oL:{value:blank},oA:{value:new THREE.Vector4(0,1,-1,1)},oK:{value:V()},oE:{value:0},oM:{value:0},oR:{value:0}};
  const bg=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:U,depthFunc:THREE.AlwaysDepth,
   vertexShader:'uniform mat4 iv;varying vec3 vr;void main(){vec4 a=iv*vec4(position.xy,1.,1.);vr=a.xyz/a.w-cameraPosition;gl_Position=vec4(position.xy,1.,1.);}',
   fragmentShader:`#include <packing>
@@ -58,6 +58,16 @@ vec3 heaven(vec3 d){float e=max(d.y,0.);vec3 c=mix(hor,zen,pow(smoothstep(0.,.75
  if(d.y>.015){vec2 q=eye.xz+d.xz/d.y*420.;float w=cloudAt(q)*smoothstep(.07,.25,d.y);float w2=cloudAt(q+keyD.xz*55.);vec3 lit=skyC*.85+hor*.35+sunC*(.55*(1.-w2*.75)+.12)+glow*pow(a,5.)*.6;c=mix(c,lit,w*.93);}return c;}
 vec2 atl(vec3 d){float lon=atan(d.x,-d.z)-ang.x;lon=mod(lon+3.14159265,6.2831853)-3.14159265;return vec2((lon+ang.y)/(2.*ang.y),(asin(d.y)-ang.z)/(ang.w-ang.z));}
 float distAt(vec2 uv){vec4 z=texture2D(dep,uv);return .3*exp((floor(z.r*255.+.5)*256.+floor(z.g*255.+.5))/65535.*7.195437);}
+uniform sampler2D oS,oD,oL;uniform vec4 oA;uniform vec3 oK;uniform float oE,oM,oR;
+// what is outside his window: the real road, under the same sky and weather
+vec3 beyond(vec3 d){const float a=${(26.5*R).toFixed(4)};vec3 q=vec3(d.x*cos(a)-d.z*sin(a),d.y,d.x*sin(a)+d.z*cos(a));
+ float lon=atan(q.x,-q.z)-oA.x;lon=mod(lon+3.14159265,6.2831853)-3.14159265;vec2 u=clamp(vec2((lon+oA.y)/(2.*oA.y),(asin(q.y)-oA.z)/(oA.w-oA.z)),.0006,.9994);
+ vec4 z=texture2D(oD,u),b=texture2D(oS,u);float D=.3*exp((floor(z.r*255.+.5)*256.+floor(z.g*255.+.5))/65535.*7.195437);
+ vec3 c=b.rgb*b.rgb*oK.x*(skyC+sunC*.20)+pow(texture2D(oL,u).rgb,vec3(2.))*oK.z*oM;c*=1.-.25*oR;
+ float f=1.-exp(-D*fog.w*(1.+3.5*fog.w*22.));f*=.82+.30*n2(q.xz*D*.05+vec2(t*.03,0.));c=mix(c,fog.rgb,clamp(f,0.,1.));
+ vec3 h=heaven(q);h=mix(h,fog.rgb,clamp(exp(-max(q.y,0.)*(9.-fog.w*90.))*min(1.,fog.w*26.+.12),0.,1.));c=mix(h,c,b.a);
+ if(oR>.01)for(int i=0;i<3;i++){float s=70.+45.*float(i),el=asin(d.y),x=atan(d.x,-d.z)*s*2.2+el*6.;float ci=floor(x),r=h2(vec2(ci,float(i)*7.)),y=el*s*.16+t*(3.2+r)+r*31.,k=h2(vec2(ci,floor(y)));c+=(skyC*.24+vec3(.0012,.0014,.0018))*step(k,oR*.26)*smoothstep(.5,.0,abs(fract(x)-.5)*4.)*smoothstep(0.,.3,fract(y))*smoothstep(1.,.5,fract(y));}
+ return c;}
 void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distAt(uv);
  // wind: only what is mapped as foliage (or sky behind it) moves; posts, cloth and bags stay put
  vec4 b=texture2D(sky,uv);float L=0.;vec2 o=vec2(0.);if(indoor<.5){float g0=texture2D(dep,uv).b;if(g0>.25){vec3 w3=eye+d*min(D,60.);vec2 w=w3.xz+vec2(1.1,-.8)*w3.y; // height counts too, or a gust crosses the trees as one straight line
@@ -69,12 +79,12 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
  {vec2 e=px*1.15,u=uv+o;vec3 n=texture2D(sky,u+vec2(e.x,0.)).rgb+texture2D(sky,u-vec2(e.x,0.)).rgb+texture2D(sky,u+vec2(0.,e.y)).rgb+texture2D(sky,u-vec2(0.,e.y)).rgb,h=b.rgb-n*.25;float g=smoothstep(1.2,.45,length(fwidth(uv)/px));if(b.a>.98)b.rgb=clamp(b.rgb+clamp(h*2.2,-.09,.09)*g,0.,1.);}
  vec3 base=b.rgb*b.rgb*k.x;vec3 A=pow(texture2D(s0,uv+o).rgb,vec3(2.)),C=pow(texture2D(s1,uv+o).rgb,vec3(2.));float sr=(dot(A,m0)+dot(C,m1))*k.y;
  vec3 P=eye+d*D;float shade=indoor>.5?1.:1.-.74*cloudAt(P.xz+keyD.xz/max(keyD.y,.12)*420.);float own=D<26.?sh(P)*sha:0.;sr*=shade*(1.-own*.97);
- float flick=1.+.10*L*sin(t*3.1+n2(uv*300.)*9.);float amb=1.;if(D<24.)for(int i=0;i<16;i++){vec3 q=P-con[i].xyz;float r=abs(con[i].w);amb*=1.-(con[i].w<0.?.30:.62)*exp(-dot(q.xz,q.xz)/(r*r))*(1.-smoothstep(.0,.30,abs(q.y)));}vec3 c=base*(skyC*amb*(1.-own*.18)+sunC*sr*flick);
+ float flick=1.+.10*L*sin(t*3.1+n2(uv*300.)*9.);float amb=1.;if(D<24.)for(int i=0;i<16;i++){vec3 q=P-con[i].xyz;float r=abs(con[i].w);amb*=1.-(con[i].w<0.?.30:.62)*exp(-dot(q.xz,q.xz)/(r*r))*(1.-smoothstep(.0,.30,abs(q.y)));}vec3 c=base*(skyC*(indoor>.5?1.-.72*night:1.)*amb*(1.-own*.18)+sunC*sr*flick);
  if(lampC>.001)c+=pow(texture2D(lamp,uv).rgb,vec3(2.))*k.z*lampC*(1.-own*.25);
  if(indoor<.5){float f=1.-exp(-D*fog.w*(1.+3.5*exp(-max(P.y+1.2,0.)*.55)*fog.w*22.));f*=.82+.30*n2(P.xz*.05+vec2(t*.03,0.));c=mix(c,fog.rgb,clamp(f,0.,1.));}
  vec3 h=indoor>.5?skyC*.9:heaven(d);if(indoor<.5)h=mix(h,fog.rgb,clamp(exp(-max(d.y,0.)*(9.-fog.w*90.))*min(1.,fog.w*26.+.12),0.,1.));c=mix(h,c,smoothstep(.0,1.,b.a));
  c*=fade;gl_FragColor=vec4(c,1.);
- if(indoor>.5){float L=dot(gl_FragColor.rgb,vec3(.3,.6,.1))*expoK;gl_FragColor.rgb*=min(9.,pow(max(L,.0004)/.30,-.42));}
+ if(indoor>.5){float L=dot(gl_FragColor.rgb,vec3(.3,.6,.1))*expoK;gl_FragColor.rgb*=min(9.,pow(max(L,.0004)/.30,-.42));float mo=max(step(.30,P.z),1.-b.a)*step(.0001,oE);if(mo>.002)gl_FragColor.rgb=mix(gl_FragColor.rgb,beyond(d)*oE*fade,mo);}
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  float vz=(D+(D<20.?.03:0.))*dot(d,fw);gl_FragDepth=clamp(.5*(pj.x+pj.y/-vz)/-1.+.5,0.,1.);}`}));
@@ -169,6 +179,8 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
   const v=cur||{},hr=useMoon?cl(mh,8,17):h,hs=v.hours||[7],n=hs.length;let i=0;while(i<n-2&&hr>=hs[i+1])i++;const f=cl((hr-hs[i])/((hs[i+1]||hs[i]+1)-hs[i])),wgt=[[i,1-f],[Math.min(i+1,n-1),f]];const pa=Math.floor(i/3),pb=Math.floor(Math.min(i+1,n-1)/3);const m0=[0,0,0],m1=[0,0,0];for(const[q,w]of wgt)(Math.floor(q/3)===pa?m0:m1)[q%3]+=w;if(v.suns){U.s0.value=v.suns[pa];U.s1.value=v.suns[pb]}U.m0.value.set(...m0);U.m1.value.set(...m1);
   const inside=world.view==='room',on=sm(-1,-5,el)+0,lamp=world.view==='street'&&el>-5?Math.max(.7,1-sm(-5,-.5,el)):(inside?(st.mode==='sleep'&&world.area==='room'?(world.wake>0?1:.45):1):(h>22.6||h<4.8?.6:1))*Math.max(0,1-sm(inside?2:-3,inside?13:4.5,el));U.lampC.value+=((inside?Math.max(lamp,0):lamp)-U.lampC.value)*(world.snapL?1:.05);
   expo(inside?mix(24,8.5,sm(-4,14,el)):mix(6.2,1.22,Math.pow(day,.6))*(1+.25*low*day)*(world.view==='house'?1+.85*sm(12.3,15.2,h)*sm(-9,0,el):world.view==='street'?1.32:1+.45*sm(14.5,16.2,h)*sm(-9,0,el)));
+  // seen from his room, the outside keeps its own brightness
+  {const q=inside&&views.street;if(q){U.oS.value=q.sky;U.oD.value=q.depth;U.oL.value=q.lamp||blank;U.oA.value.set(q.head0,q.lonr,q.lor,q.hir);U.oK.value.set(q.smax,q.rmax,q.lmax||1);U.oM.value=(h>22.6||h<4.8?.6:1)*Math.max(0,1-sm(-3,4.5,el));U.oR.value=rn;U.oE.value=mix(6.2,1.22,Math.pow(day,.6))*(1+.25*low*day)*1.32/Math.max(.01,U.expoK.value)}else{U.oE.value=0;if(inside)loadView('street').catch(()=>{})}}
   E={h,el,day,nt,rain:rn,sc,sk,k,hr,wgt,lampv:U.lampC.value,inside}};
  // sunlight reaching a point on the ground, read from the same layers the scene uses
  const litAt=p=>{const v=cur;if(!v||!v.probe.length)return 1;const d=p.clone().sub(v.eye),D=d.length();d.divideScalar(D);let lon=Math.atan2(d.x,-d.z)-v.head0;lon=Math.atan2(Math.sin(lon),Math.cos(lon));const u=(lon+v.lonr)/(2*v.lonr),w=1-(Math.asin(d.y)-v.lor)/(v.hir-v.lor);if(u<0||u>1||w<0||w>1)return .7;let s=0;for(const[q,g]of E.wgt){const c=v.probe[Math.floor(q/3)];if(!c)continue;const x=Math.min(c.width-1,u*c.width|0),y=Math.min(c.height-1,w*c.height|0);let a=0,n=0;for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){const X=cl(x+i,0,c.width-1),Y=cl(y+j,0,c.height-1);const t=c.data[(Y*c.width+X)*4+q%3]/255;a+=t*t;n++}s+=g*a/n*v.rmax}return cl(s/Math.max(.25,Math.sin(Math.max(E.k.el,.06))*1.05))};world.litAt=litAt;
