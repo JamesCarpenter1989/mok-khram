@@ -65,6 +65,8 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
   float ph=n2(uv*vec2(64.,42.))*6.28;vec2 q=(vec2(sin(t*1.9+ph+far)+.35*sin(t*4.1+ph*2.),.5*cos(t*1.6+ph)+.2*sin(t*4.6+ph*1.7))*.0013+vec2(sin(t*.8+far*1.3)*.0018,0.))*gust/clamp(min(D,60.)*.12,.7,3.);
   // stay clear of solid edges
   if(min(texture2D(dep,uv+q).b,min(texture2D(dep,uv+q*1.6+vec2(px.x*3.,0.)).b,texture2D(dep,uv+q*1.6-vec2(px.x*3.,0.)).b))>.25){o=q;b=texture2D(sky,uv+o);D=distAt(uv+o);L=step(.75,g0);}}}
+ // up close the picture is stretched: bring its edges back
+ {vec2 e=px*1.15,u=uv+o;vec3 n=texture2D(sky,u+vec2(e.x,0.)).rgb+texture2D(sky,u-vec2(e.x,0.)).rgb+texture2D(sky,u+vec2(0.,e.y)).rgb+texture2D(sky,u-vec2(0.,e.y)).rgb,h=b.rgb-n*.25;float g=smoothstep(1.2,.45,length(fwidth(uv)/px));if(b.a>.98)b.rgb=clamp(b.rgb+clamp(h*2.2,-.09,.09)*g,0.,1.);}
  vec3 base=b.rgb*b.rgb*k.x;vec3 A=pow(texture2D(s0,uv+o).rgb,vec3(2.)),C=pow(texture2D(s1,uv+o).rgb,vec3(2.));float sr=(dot(A,m0)+dot(C,m1))*k.y;
  vec3 P=eye+d*D;float shade=indoor>.5?1.:1.-.74*cloudAt(P.xz+keyD.xz/max(keyD.y,.12)*420.);float own=D<26.?sh(P)*sha:0.;sr*=shade*(1.-own*.97);
  float flick=1.+.10*L*sin(t*3.1+n2(uv*300.)*9.);float amb=1.;if(D<24.)for(int i=0;i<16;i++){vec3 q=P-con[i].xyz;float r=abs(con[i].w);amb*=1.-(con[i].w<0.?.30:.62)*exp(-dot(q.xz,q.xz)/(r*r))*(1.-smoothstep(.0,.30,abs(q.y)));}vec3 c=base*(skyC*amb*(1.-own*.18)+sunC*sr*flick);
@@ -233,7 +235,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
   // how near we stand: a set number of metres from top to bottom of a phone screen, with his head about a third of the way down
   if(port&&here&&!sl&&body?.wp.Head&&!E.inside&&world.view!=='room'&&(world.view!=='street'||man.position.x<-3)){
    const h=man.localToWorld(body.wp.Head.clone()),q=world.near=world.near&&!world.snapL&&!world.snap?world.near.lerp(h,1-Math.exp(-dt*1.6)):h,c=q.clone().sub(ey),D=c.length(),ck2=world.task==='cook';
-   const [far,mid2,close]=ck2?[3.1,2.45,2.05]:world.task==='sit'?[2.9,2.0,1.55]:[3.7,2.5,1.65],M=e<.5?mix(far,mid2,e*2):mix(mid2,close,e*2-1);
+   const [far,mid2,close]=ck2?[3.3,2.8,2.5]:world.task==='sit'?[3.2,2.65,2.25]:[3.9,3.0,2.35],M=e<.5?mix(far,mid2,e*2):mix(mid2,close,e*2-1);
    fov=2*Math.atan(M/2/D)/R;ty=Math.atan2(-c.x,-c.z);tp=Math.atan2(c.y,Math.hypot(c.x,c.z))-Math.atan((1-2*mix(.36,.33,e))*M/2/D)}
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),mid=-cur.head0;if(!world.user&&!drag){const k=world.snap?1:1-Math.exp(-dt*1.1);if(world.snap)cf=fov;world.yaw+=wrap(ty-world.yaw)*k;world.pitch+=(tp-world.pitch)*k}world.snap=0;
   cf+=(fov-cf)*(1-Math.exp(-dt*1.5));if(world.hold)cf=world.hold.fov(cam.aspect);cam.fov=cf;const hv=cf*R/2,hh=Math.atan(Math.tan(hv)*cam.aspect),lim=Math.max(0,cur.lonr-hh*1.06);pan(dt,-lim,lim,cur.lor+hv*1.03,cur.hir-hv*1.03,wrap,mid);world.yaw=mid+cl(wrap(world.yaw-mid),-lim,lim);world.pitch=cl(world.pitch,cur.lor+hv*1.03,cur.hir-hv*1.03);
