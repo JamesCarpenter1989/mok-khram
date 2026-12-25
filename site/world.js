@@ -5,6 +5,7 @@ import {Body} from './body.js';
 import {Garment,Washing} from './cloth.js';
 import {Animals} from './animals.js';
 import {Film} from './film.js';
+import {Rain} from './rain.js';
 import {Cook,COOK} from './cook.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // what he does, where he stands (x, z on the ground), which view shows it, what he wears
@@ -74,7 +75,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  float vz=(D+(D<20.?.03:0.))*dot(d,fw);gl_FragDepth=clamp(.5*(pj.x+pj.y/-vz)/-1.+.5,0.,1.);}`}));
- bg.frustumCulled=false;bg.renderOrder=-10;scene.add(bg);bg.material.fragmentShader=Cook.light(bg.material.fragmentShader);
+ bg.frustumCulled=false;bg.renderOrder=-10;scene.add(bg);bg.material.fragmentShader=Cook.light(bg.material.fragmentShader);const rain=new Rain(scene,U);bg.material.fragmentShader=Rain.ground(bg.material.fragmentShader);
 
  const key=new THREE.DirectionalLight('#fff',1);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-1.5,right:1.5,top:1.7,bottom:-1.5,near:.1,far:20});key.shadow.bias=-.0006;key.shadow.normalBias=.012;key.shadow.radius=2.2;const dome=new THREE.HemisphereLight('#fff','#765',1),fill=new THREE.DirectionalLight('#fff',0);fill.castShadow=true;fill.shadow.mapSize.set(1024,1024);Object.assign(fill.shadow.camera,{left:-1.5,right:1.5,top:1.7,bottom:-1.5,near:.1,far:20});fill.shadow.bias=-.0012;fill.shadow.normalBias=.02;fill.shadow.radius=9;const probe=new THREE.LightProbe();probe.intensity=1;scene.add(key,key.target,fill,fill.target,probe);
  const lamps=[0,1,2].map(()=>{const l=new THREE.PointLight('#ffb066',0,14,2);scene.add(l);return l});
@@ -86,7 +87,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
  const world={task:'rake',view:'house',area:'village',user:0,yaw:0,pitch:0,zoom:0,events:[],onEvent:()=>{},hour:null,place:PLACE,views};
  const gust=(x,y,z,t,o)=>{const g=(.45+.9*sm(.1,.8,.5+.5*Math.sin(x*.32-t*.62+Math.sin(z*.4+t*.21)*1.3))*(.6+.4*Math.sin(t*.37)))*U.wind.value*(world.area==='room'?.05:1);o[0]=(1.5+.5*Math.sin(t*2.1+x*2.4+z))*g;o[1]=.25*Math.sin(t*1.7+x*3)*g;o[2]=(.75*Math.sin(t*1.13+x*1.1)+.35*Math.sin(t*3.3+z*2+y*3))*g};
 
- const cook=new Cook(scene,{ownOf,light:propLight,H:Hv,U,cam,r});world.cook=cook;
+ const cook=new Cook(scene,{ownOf,light:propLight,H:Hv,U,cam,r});world.cook=cook;world.rain=rain;
  // ---- Leng
  const root=new THREE.Group(),man=new THREE.Group();man.add(root);scene.add(man);let body=null,coat='',garments=[],mats=[];
  const st={mode:'rake',attend:0,talk:0,voice:false,nod:0,smile:.25,seat:{y:.42,z:0},speed:0,ground:null,level:-1};
@@ -145,7 +146,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
   // round the corners so he walks in curves
   const raw=[f,...pts,b.p].map(p=>V(p[0],0,p[1])),c=new THREE.CatmullRomCurve3(raw,false,'centripetal'),L=c.getLength();route={c,L,s:0};heading=man.rotation.y;st.to=k;st.mode='walk';world.onEvent('walk');return true};
  world.cut=k=>{world.task=k;world.snap=1;cut(k)};
- world.setView=async(n,then)=>{const v=await loadView(n);then?.();world.view=n;world.snap=1;world.user=0;v.sky&&apply(v);return v};
+ world.preload=n=>loadView(n); world.setView=async(n,then)=>{const v=await loadView(n);then?.();world.view=n;world.snap=1;world.user=0;v.sky&&apply(v);return v};
  world.attend=v=>st.attend=v;world.speaking=v=>{st.voice=v;st.talk=v?1:0};world.listen=v=>st.nod=v?1:0;world.st=st;world.wake=0;
  let cur=null;const apply=v=>{cur=v;U.sky.value=v.sky;U.dep.value=v.depth;U.lamp.value=v.lamp||blank;U.eye.value.copy(v.eye);U.ang.value.set(v.head0,v.lonr,v.lor,v.hir);U.px.value.set(1/v.w,1/v.h);U.k.value.set(v.smax,v.rmax,v.lmax||1);cam.position.copy(v.eye);world.yaw=-v.head0;U.indoor.value=v.n==='room'?1:0};
 
@@ -155,17 +156,17 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
  const now=()=>{if(world.hour!=null)return world.hour;const[h,m,q]=UK.format(new Date()).split(':').map(Number);return h%24+m/60+q/3600};world.now=now;
  const expo=v=>U.expoK.value=r.toneMappingExposure+=(v-r.toneMappingExposure)*(world.snapL?1:.04);let E={};
  const light=()=>{const h=now(),s=sunAt(h),el=s.el/R,day=sm(-7,6,el),low=1-sm(4,26,el),up=sm(-1.2,3,el),nt=1-sm(-11,-3,el);const T=U.t.value;
-  const cover=cl(.33+.16*Math.sin(T*.011+h*1.7)+.10*Math.sin(h*2.9+1)+(world.cover||0),.12,.80);U.cover.value=cover;U.wind.value=mix(.85,1.25,.5+.5*Math.sin(T*.05));
-  const sunI=up*mix(5.0,2.6,low),sc=[sunI,sunI*mix(.90,.56,low),sunI*mix(.76,.24,low)],sk=[mix(.012,.46,day)*mix(1,1.12,low*day),mix(.018,.56,day)*mix(1,.92,low*day),mix(.042,.74,day)*mix(1,.92,low*day)].map(x=>x*mix(1,.9,cover*.5));
+  const rn=rain.a;const cover=cl(.33+.16*Math.sin(T*.011+h*1.7)+.10*Math.sin(h*2.9+1)+(world.cover||0)+rn*.8,.12,.80+rn*.6);U.cover.value=cover;U.wind.value=mix(.85,1.25,.5+.5*Math.sin(T*.05))*(1+.45*rn);
+  const sunI=up*mix(5.0,2.6,low)*(1-.94*rn),sc=[sunI,sunI*mix(.90,.56,low),sunI*mix(.76,.24,low)],sk=[mix(.012,.46,day)*mix(1,1.12,low*day),mix(.018,.56,day)*mix(1,.92,low*day),mix(.042,.74,day)*mix(1,.92,low*day)].map((x,i)=>x*mix(1,.9,Math.min(1,cover)*.5)*(1+rn*[.10,.10,.04][i]));
   // moonlight borrows the shadows of a matching sun position
-  const mh=((h+24-18.4)%24)/11*9+8,moon=sunAt(cl(mh,8,17)),useMoon=el<-2.5,k=useMoon?moon:s;if(useMoon){const q=nt*.085;sc[0]=.50*q;sc[1]=.66*q;sc[2]=1.0*q}
+  const mh=((h+24-18.4)%24)/11*9+8,moon=sunAt(cl(mh,8,17)),useMoon=el<-2.5,k=useMoon?moon:s;if(useMoon){const q=nt*.085*(1-.85*rn);sc[0]=.50*q;sc[1]=.66*q;sc[2]=1.0*q}
   U.sunC.value.set(...sc);U.skyC.value.set(...sk);U.sunD.value.copy(s.d);U.moonD.value.copy(moon.d);U.keyD.value.copy(k.d);U.night.value=nt;
-  const dusk=Math.exp(-Math.pow((el+1)/6.5,2));U.zen.value.set(mix(.0022,.17,day),mix(.0040,.33,day),mix(.0125,.66,day));U.hor.value.set(mix(.006,.62,day)+dusk*.42,mix(.009,.72,day)+dusk*.10,mix(.022,.86,day)-dusk*.18*day);U.glow.value.set(1.5,.80,.36).multiplyScalar(mix(.35,1,low)*sm(-9,1,el));
-  const mist=Math.exp(-Math.pow((h-6.7)/1.35,2))*.95+.10*nt;U.fog.value.set(mix(.004,.40,day)+dusk*.05,mix(.006,.44,day)+dusk*.025,mix(.013,.52,day)+dusk*.015,mix(.0022,.0105,mist));{const w=U.fog.value.w,q=VIEWS[world.view].area==='room'?0:w*(1+w*42);scene.fog.density=q;scene.fog.color.setRGB(U.fog.value.x,U.fog.value.y,U.fog.value.z)}
+  const dusk=Math.exp(-Math.pow((el+1)/6.5,2));U.zen.value.set(mix(.0022,.17,day),mix(.0040,.33,day),mix(.0125,.66,day));U.hor.value.set(mix(.006,.62,day)+dusk*.42,mix(.009,.72,day)+dusk*.10,mix(.022,.86,day)-dusk*.18*day);U.glow.value.set(1.5,.80,.36).multiplyScalar(mix(.35,1,low)*sm(-9,1,el));if(rn>.001){const g=mix(.0026,.40,day);U.zen.value.lerp(V(g*.86,g*.94,g*1.06),rn*.92);U.hor.value.lerp(V(g*1.22,g*1.28,g*1.36),rn*.92);U.glow.value.multiplyScalar(1-rn)}
+  const mist=Math.exp(-Math.pow((h-6.7)/1.35,2))*.95+.10*nt+rn*.20;U.fog.value.set(mix(.004,.40,day)+dusk*.05,mix(.006,.44,day)+dusk*.025,mix(.013,.52,day)+dusk*.015,mix(.0022,.0105,mist));{const w=U.fog.value.w,q=VIEWS[world.view].area==='room'?0:w*(1+w*42);scene.fog.density=q;scene.fog.color.setRGB(U.fog.value.x,U.fog.value.y,U.fog.value.z)}
   const v=cur||{},hr=useMoon?cl(mh,8,17):h,hs=v.hours||[7],n=hs.length;let i=0;while(i<n-2&&hr>=hs[i+1])i++;const f=cl((hr-hs[i])/((hs[i+1]||hs[i]+1)-hs[i])),wgt=[[i,1-f],[Math.min(i+1,n-1),f]];const pa=Math.floor(i/3),pb=Math.floor(Math.min(i+1,n-1)/3);const m0=[0,0,0],m1=[0,0,0];for(const[q,w]of wgt)(Math.floor(q/3)===pa?m0:m1)[q%3]+=w;if(v.suns){U.s0.value=v.suns[pa];U.s1.value=v.suns[pb]}U.m0.value.set(...m0);U.m1.value.set(...m1);
   const inside=world.view==='room',on=sm(-1,-5,el)+0,lamp=world.view==='street'&&el>-5?Math.max(.7,1-sm(-5,-.5,el)):(inside?(st.mode==='sleep'&&world.area==='room'?(world.wake>0?1:.45):1):(h>22.6||h<4.8?.6:1))*Math.max(0,1-sm(inside?2:-3,inside?13:4.5,el));U.lampC.value+=((inside?Math.max(lamp,0):lamp)-U.lampC.value)*(world.snapL?1:.05);
   expo(inside?mix(24,8.5,sm(-4,14,el)):mix(6.2,1.22,Math.pow(day,.6))*(1+.25*low*day)*(world.view==='house'?1+.85*sm(12.3,15.2,h)*sm(-9,0,el):world.view==='street'?1.32:1+.45*sm(14.5,16.2,h)*sm(-9,0,el)));
-  E={h,el,day,nt,sc,sk,k,hr,wgt,lampv:U.lampC.value,inside}};
+  E={h,el,day,nt,rain:rn,sc,sk,k,hr,wgt,lampv:U.lampC.value,inside}};
  // sunlight reaching a point on the ground, read from the same layers the scene uses
  const litAt=p=>{const v=cur;if(!v||!v.probe.length)return 1;const d=p.clone().sub(v.eye),D=d.length();d.divideScalar(D);let lon=Math.atan2(d.x,-d.z)-v.head0;lon=Math.atan2(Math.sin(lon),Math.cos(lon));const u=(lon+v.lonr)/(2*v.lonr),w=1-(Math.asin(d.y)-v.lor)/(v.hir-v.lor);if(u<0||u>1||w<0||w>1)return .7;let s=0;for(const[q,g]of E.wgt){const c=v.probe[Math.floor(q/3)];if(!c)continue;const x=Math.min(c.width-1,u*c.width|0),y=Math.min(c.height-1,w*c.height|0);let a=0,n=0;for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){const X=cl(x+i,0,c.width-1),Y=cl(y+j,0,c.height-1);const t=c.data[(Y*c.width+X)*4+q%3]/255;a+=t*t;n++}s+=g*a/n*v.rmax}return cl(s/Math.max(.25,Math.sin(Math.max(E.k.el,.06))*1.05))};world.litAt=litAt;
  const SH=new Float32Array(27),SH2=new Float32Array(27),fc=[0,0,0],fdir=V(0,1,0),lumSH=a=>a[0]*.3+a[1]*.6+a[2]*.1;
@@ -229,7 +230,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
   cam.rotation.set(world.pitch+Math.sin(T*.31)*.0014,world.yaw+Math.sin(T*.23)*.0018,0);cam.position.copy(ey);cam.updateProjectionMatrix();cam.updateMatrixWorld();
   if(world.dbg){const[q,l,f]=world.dbg;cam.position.copy(man.localToWorld(V(...q)));cam.up.set(0,1,0);cam.lookAt(man.localToWorld(V(...l)));cam.fov=f;cam.updateProjectionMatrix();cam.updateMatrixWorld()}
   U.iv.value.copy(cam.projectionMatrixInverse).premultiply(cam.matrixWorld);const m=cam.projectionMatrix.elements;U.pj.value.set(m[10],m[14]);cam.getWorldDirection(U.fw.value);
-  shadows();if(world.dbg)bg.visible=false;FX.render(scene,cam,T,world.dbg||E.inside?0:Math.min(1,E.sc[0]*.3)*(1-.6*cs));world.snapL=0};
+  rain.step(dt,T,E,cam);shadows();if(world.dbg)bg.visible=false;FX.render(scene,cam,T,world.dbg||E.inside?0:Math.min(1,E.sc[0]*.3)*(1-.6*cs));world.snapL=0};
  const split=()=>{const p=root.localToWorld(V(0,.42,.86)),y=man.rotation.y;for(const s of[0,1]){const o=mk(s*Math.PI,Math.PI);o.visible=true;o.position.copy(p);o.rotation.y=y;const d=V(s?-1:1,0,.12).applyAxisAngle(V(0,1,0),y);halves.push({o,v:d.clone().multiplyScalar(1.15+Math.random()*.5).add(V(0,1.3+Math.random()*.5,0)),ax:V(0,1,0).cross(d).normalize(),w:5+Math.random()*3,age:0})}};
  world.r=r;world.cam=cam;world.body=()=>body;world.garments=()=>garments;world.U=U;world.E=()=>E;world.animals=animals;world.man=man;world.snapL=1;
  return world}
