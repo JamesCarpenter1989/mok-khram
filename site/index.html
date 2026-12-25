@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Leng – Baan Mok Khram</title>
+<meta name="claude:search" content="Voice companion app for practising casual Thai. Drop in on Leng, a fictional young Hmong man in a made-up mountain village in Nan, and watch him rake coffee, split firewood or sit on his step in a realistic 3D scene while you talk. He answers like a friend and shows a more natural way to say things.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
+<style>
+:root{color-scheme:dark;--ink:#fff8ee;--soft:#ecdac6;--night:#1b2036;--indigo:#2c3a7d;--thread:#e23b5a;--paper:#fff6e8}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:#8a6a50;color:var(--ink);font:16px/1.45 Anuphan,"Noto Sans Thai",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:3px solid #ffd9a8;outline-offset:2px}[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#shade{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#1b203677,#1b203600 15%,#1b203600 58%,#1b2036cc 84%,#1b2036ee)}
+header{position:fixed;inset:0 0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px 0;display:flex;justify-content:space-between;gap:12px;pointer-events:none;text-shadow:0 1px 8px #1b2036aa}
+h1{margin:0;font-size:30px;line-height:1.05;font-weight:700}h1 span{font-weight:500;font-size:22px}
+#place{margin:3px 0 0;font-size:14px;color:var(--soft)}
+#time{font-size:22px;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums}
+#set{pointer-events:auto;width:44px;display:grid;place-items:center;margin:-8px -8px 0 0}
+#set svg,.round svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.side{display:flex;gap:6px;align-items:flex-start}
+#low{position:fixed;inset:auto 0 0;max-width:620px;margin:auto;padding:0 14px calc(10px + env(safe-area-inset-bottom));display:grid;gap:9px}
+#log{max-height:39dvh;overflow-y:auto;display:flex;flex-direction:column;gap:9px;padding-top:22px;-webkit-mask:linear-gradient(#0000,#000 24px);mask:linear-gradient(#0000,#000 24px);scrollbar-width:none;overscroll-behavior:contain}
+#log>:first-child{margin-top:auto}
+.me{align-self:end;flex:none;max-width:84%;background:var(--indigo);border-radius:17px 17px 4px 17px;padding:7px 13px}
+.him{flex:none;text-shadow:0 1px 8px #1b2036cc}
+.th{font-size:21px;line-height:1.4;font-weight:600;margin:0}.sub{margin:1px 0 0;font-size:14.5px;line-height:1.38;color:var(--soft)}
+.nosub .sub{display:none}.again{font-size:14px;font-weight:600;color:#ffcf9f;padding:0 12px 0 0}
+.fix{background:var(--paper);color:var(--night);border-radius:13px;padding:9px 13px;text-shadow:none;font-size:14.5px;line-height:1.38;margin-top:6px}
+.fix b{display:block;font-size:18px}.fix s{color:#92384a}.fix p{margin:2px 0 0}
+#tasks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:6px}
+#tasks button{border-radius:12px;background:#1b2036a6;font-size:14px;font-weight:600;padding:0 6px;line-height:1.15}
+#tasks button[aria-pressed=true]{background:var(--ink);color:var(--night)}
+form{display:flex;gap:8px}
+#say{flex:1;height:50px;border-radius:25px;border:1px solid #fff6;background:#1b2036b8;padding:0 17px}#say::placeholder{color:var(--soft)}
+.round{width:50px;height:50px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--thread)}
+#mic.live{animation:p 1s infinite alternate}@keyframes p{to{box-shadow:0 0 0 9px #e23b5a55}}
+#note{margin:0;font-size:13px;color:var(--soft);min-height:18px}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:12px;text-align:center;background:var(--night);transition:opacity .6s;padding:24px}
+#load i{display:block;height:4px;width:210px;background:#fff3;border-radius:2px;overflow:hidden;margin:auto}#load i b{display:block;height:100%;width:0;background:var(--thread)}
+dialog{border:0;border-radius:18px;background:var(--paper);color:var(--night);width:min(430px,calc(100vw - 28px));padding:20px}dialog::backdrop{background:#1b2036b0}
+dialog h2{margin:0 0 6px;font-size:23px}dialog p{margin:0 0 12px;font-size:15px}dialog label{display:block;font-weight:600;font-size:15px;margin-top:10px}
+dialog input{width:100%;height:46px;border:1px solid #1b203655;border-radius:11px;padding:0 12px;background:#fff;color:var(--night)}
+dialog .go{background:var(--indigo);color:#fff;border-radius:12px;padding:0 18px;font-weight:600}dialog .row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}dialog a{color:var(--indigo)}
+@media(min-width:900px){#low{margin-left:32px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="view" aria-label="Leng working outside his stilt house. Drag to look around."></canvas><div id="shade"></div>
+<header><div><h1>Leng <span>(Boss)</span></h1><p id="place" lang="th">บ้านหมอกคราม, Nan</p></div><div class="side"><span id="time"></span><button id="set" aria-label="Voice and settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></div></header>
+<section id="low" aria-label="Conversation">
+ <div id="log" aria-live="polite"></div>
+ <div id="tasks" role="group" aria-label="What he is doing"><button data-t="rake">Coffee</button><button data-t="chop">Firewood</button><button data-t="sit">Hang out</button><button id="subs" aria-pressed="true" aria-label="Show English and pronunciation" style="padding:0 13px">EN</button></div>
+ <form id="f"><input id="say" autocomplete="off" aria-label="Talk to Leng" placeholder="Say something"><button class="round" id="send" aria-label="Send" hidden><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button><button class="round" id="mic" type="button" aria-label="Speak"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></form>
+ <p id="note">Leng is a made-up character. AI writes what he says.</p>
+</section>
+<div id="load"><strong style="font-size:26px">Baan Mok Khram</strong><i><b id="bar"></b></i><span id="lt">Walking up the hill</span></div>
+<dialog id="dlg"><h2>Leng’s voice</h2><p id="vinfo"></p><label for="you">What he calls you</label><input id="you" autocomplete="off" placeholder="Optional"><div id="kbox"><label for="key">Google Gemini API key</label><input id="key" type="password" autocomplete="off" placeholder="Paste it here"><p style="margin-top:8px">Get one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. It stays on this device and is only sent to Google.</p></div><div class="row"><button class="go" id="save">Save</button><button id="newv">Try a different voice</button></div><p id="dn" style="margin:10px 0 0"></p></dialog>
+<script type="module">
+import{start}from'./world.js';import{Talk,store,HELLO,time}from'./talk.js';
+const $=i=>document.getElementById(i),log=$('log'),say=$('say'),note=$('note'),T=new Talk();let W,busy=false,ctl,idle=0,last;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},down=()=>log.scrollTop=log.scrollHeight;
+const tick=()=>$('time').textContent=time();tick();setInterval(tick,5000);
+const press=t=>document.querySelectorAll('#tasks [data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
+const speak=r=>{W.attend(1);idle=9;return T.speak(r,on=>{W.speaking(on);if(on)W.zoom=1;else idle=7})};
+function him(r){last=r;const d=el('div','him'),p=el('p','th',r.th);p.lang='th';d.append(p,el('p','sub',r.rom),el('p','sub',r.en));const b=el('button','again','Hear it');b.onclick=()=>speak(r);d.append(b);
+ if(r.fix){const f=el('div','fix');if(r.fix.said)f.append(el('s','',r.fix.said));const g=el('b','',r.fix.better);g.lang='th';f.append(g);if(r.fix.rom)f.append(el('p','',r.fix.rom));if(r.fix.why)f.append(el('p','',r.fix.why));d.append(f)}log.append(d);down()}
+async function send(x){const text=(x.text||'').trim();if(busy||!(text||x.wav))return;if(!T.ready){note.textContent='He needs a voice first. Tap the sliders at the top right.';return}
+ busy=true;T.stop();W.attend(1);W.zoom=1;W.listen(true);idle=60;let mine;if(text){mine=el('div','me',text);log.append(mine);down();say.value='';btn()}note.textContent='…';ctl=new AbortController();
+ try{const r=await T.reply(W.task,x,ctl.signal);if(!text&&r.heard){log.append(el('div','me',r.heard))}W.listen(false);him(r);note.textContent='';speak(r)}
+ catch(e){W.listen(false);idle=3;if(mine){mine.remove();say.value=text;btn()}note.textContent=e?.code==='rate_limited'||e?.status===429?'Too many messages just now. Wait a minute, then send again.':e?.code==='not_granted'?'Allow this page to ask Claude, then send again.':e?.status===400||e?.status===403?'Google did not accept that key. Check it in the settings at the top right.':'That did not come through. Send it again.'}
+ finally{busy=false}}
+$('f').onsubmit=e=>{e.preventDefault();T.audio();send({text:say.value})};
+const SR=self.SpeechRecognition||self.webkitSpeechRecognition;let rec=null,off=false;const canMic=()=>!off&&(T.google?!!navigator.mediaDevices?.getUserMedia:!!SR);
+function btn(){const t=!!say.value.trim();$('send').hidden=!(t||!canMic());$('mic').hidden=t||!canMic()}say.oninput=()=>{btn();if(say.value&&W){W.attend(1);idle=8}};
+const live=on=>{$('mic').classList.toggle('live',on);if(W){W.listen(on);if(on){W.attend(1);W.zoom=1;idle=40}}note.textContent=on?'Listening. Just stop talking when you’re done.':''};
+const noMic=()=>{off=true;btn();note.textContent='The mic is not available here. Use the mic on your Thai keyboard, or open this in Chrome.'};
+$('mic').onclick=async()=>{T.audio();T.stop();if(T.google){if(T.endRec){T.endRec();return}try{const w=await T.record(live);if(w)send({wav:w});else note.textContent='Didn’t catch anything. Tap the mic and try again.'}catch{noMic()}return}
+ if(rec){rec.stop();return}let fin='';const r=rec=new SR();r.lang='th-TH';r.interimResults=true;r.onresult=e=>{fin=[...e.results].map(q=>q[0].transcript).join('');say.value=fin};r.onerror=e=>{if(/not-allowed|service|audio-capture/.test(e.error))noMic()};r.onend=()=>{rec=null;live(false);btn();if(fin)send({text:fin})};try{r.start();live(true)}catch{rec=null}};
+document.querySelectorAll('#tasks [data-t]').forEach(b=>b.onclick=()=>{if(!W||W.task===b.dataset.t)return;T.audio();T.stop();W.attend(0);W.zoom=0;W.go(b.dataset.t);press(b.dataset.t)});
+$('subs').onclick=()=>{const o=log.classList.toggle('nosub');$('subs').setAttribute('aria-pressed',!o);down()};
+const web=!self.claude?.use;function info(){$('vinfo').textContent=T.google?'He is using the voice designed for him: a 21-year-old from the hills of Nan, talking to a mate.':web?'Add a Google key so he can hear you and talk back in his own young northern Thai voice.':'Here he borrows a stock Claude voice. His own young northern Thai voice needs the web version of this app.';$('kbox').hidden=!web;$('newv').hidden=!T.google}
+$('set').onclick=()=>{info();$('you').value=T.you;$('key').value=T.key;$('dn').textContent='';$('dlg').showModal()};$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+$('save').onclick=()=>{T.you=$('you').value.trim();store.set('you',T.you);const k=$('key').value.trim();if(web&&k!==T.key){T.key=k;store.set('key',k||null);store.set('voice',null);T.m=null}btn();$('dlg').close();if(T.google&&W){T.audio();speak(last||HELLO[W.task])}};
+$('newv').onclick=async()=>{store.set('voice',null);$('dn').textContent='Making a new voice. This takes a few seconds.';T.audio();try{await T.voice();$('dn').textContent='New voice ready.';speak(last||HELLO[W.task])}catch{$('dn').textContent='Google could not make a voice just now. Try again in a minute.'}};
+try{const h=+time().slice(0,2),first=h>=8&&h<16?'rake':h>=16&&h<18?'chop':'sit';W=await start($('view'),p=>$('bar').style.width=p*80+'%');
+ $('lt').textContent='Finding Leng';await W.loadLeng();$('bar').style.width='100%';W.cut(first);press(first);W.onEvent=e=>{if(e==='chop'||e==='set'||e==='rake')T.thock(e);if(e==='arrive'){const r=HELLO[W.task];log.textContent='';T.hist.push({t:r.th});him(r);speak(r)}};
+ let t0=performance.now();W.frame(.016);$('load').style.opacity=0;setTimeout(()=>$('load').remove(),700);const r=HELLO[first];T.hist.push({t:r.th});him(r);W.attend(1);idle=6;
+ const loop=t=>{const dt=Math.min(.1,(t-t0)/1000);t0=t;if(idle>0&&!busy&&!T.endRec&&!rec){idle-=dt;if(idle<=0){W.attend(0);W.zoom=0}}W.st.level=T.level();W.frame(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop);self.W=W;self.T=T}
+catch(e){console.error(e);$('lt').textContent='The 3D view could not start on this device. Close other tabs and reload.'}
+T.connect();btn();
+</script></body></html>

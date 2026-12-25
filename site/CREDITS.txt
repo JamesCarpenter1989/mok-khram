@@ -1,0 +1,6 @@
+Leng is a fictional character. Baan Mok Khram is a made-up village.
+Face: ICT-FaceKit (USC Institute for Creative Technologies), MIT licence, see LICENSE-ICT-FaceKit.txt
+Body and skin base: MakeHuman (CC0). Surface textures: Poly Haven (CC0).
+Movement: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), BVH conversion by Bruce Hahne.
+3D engine: three.js, MIT licence, copyright three.js authors.
+Google Street View was looked at for the layout only. No Google imagery is included.
