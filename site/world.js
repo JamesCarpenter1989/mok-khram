@@ -55,13 +55,14 @@ ${NOISE}
 float sh(vec3 w){vec4 q=sv*vec4(w,1.);vec3 p=q.xyz/q.w*.5+.5;if(any(lessThan(p.xy,vec2(.01)))||any(greaterThan(p.xy,vec2(.99))))return 0.;float s=0.;for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++){float d=unpackRGBAToDepth(texture2D(sm,p.xy+vec2(float(i),float(j))*.0007));s+=step(d,p.z-.0022);}return s/25.;}
 vec3 heaven(vec3 d){float e=max(d.y,0.);vec3 c=mix(hor,zen,pow(smoothstep(0.,.75,e),.55));float a=max(dot(d,sunD),0.);c+=glow*(pow(a,6.)*.35+pow(a,48.)*.9+smoothstep(.9994,.9998,a)*30.);
  if(night>.01){vec2 g=vec2(atan(d.x,-d.z)*95.,d.y*120.);vec2 id=floor(g);float s=h2(id);float tw=.6+.4*sin(t*(1.+s*3.)+s*60.);c+=night*step(.972,s)*smoothstep(.42,.0,length(fract(g)-.5-(vec2(h2(id+3.),h2(id+9.))-.5)*.5))*tw*(s-.96)*3.2*vec3(.8,.9,1.)*.05*smoothstep(0.,.2,d.y);float m=dot(d,moonD);c+=night*vec3(.75,.85,1.)*(smoothstep(.99988,.99992,m)*.55+pow(max(m,0.),900.)*.05+pow(max(m,0.),40.)*.008);}
- if(d.y>.015){vec2 q=eye.xz+d.xz/d.y*420.;float w=cloudAt(q)*smoothstep(.015,.14,d.y);float w2=cloudAt(q+keyD.xz*55.);vec3 lit=skyC*.85+hor*.35+sunC*(.55*(1.-w2*.75)+.12)+glow*pow(a,5.)*.6;c=mix(c,lit,w*.93);}return c;}
+ if(d.y>.015){vec2 q=eye.xz+d.xz/d.y*420.;float w=cloudAt(q)*smoothstep(.07,.25,d.y);float w2=cloudAt(q+keyD.xz*55.);vec3 lit=skyC*.85+hor*.35+sunC*(.55*(1.-w2*.75)+.12)+glow*pow(a,5.)*.6;c=mix(c,lit,w*.93);}return c;}
 vec2 atl(vec3 d){float lon=atan(d.x,-d.z)-ang.x;lon=mod(lon+3.14159265,6.2831853)-3.14159265;return vec2((lon+ang.y)/(2.*ang.y),(asin(d.y)-ang.z)/(ang.w-ang.z));}
 float distAt(vec2 uv){vec4 z=texture2D(dep,uv);return .3*exp((floor(z.r*255.+.5)*256.+floor(z.g*255.+.5))/65535.*7.195437);}
 void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distAt(uv);
  // wind: only what is mapped as foliage (or sky behind it) moves; posts, cloth and bags stay put
- vec4 b=texture2D(sky,uv);float L=0.;vec2 o=vec2(0.);if(indoor<.5){float g0=texture2D(dep,uv).b;if(g0>.25){vec2 w=(eye+d*min(D,60.)).xz;float gust=(.35+1.1*smoothstep(.35,.75,n2(w*.10-vec2(t*.55,t*.18)*wind)))*wind;
-  float ph=n2(uv*vec2(64.,42.))*6.28;vec2 q=(vec2(sin(t*1.9+ph+w.x*.8)+.35*sin(t*4.1+ph*2.),.5*cos(t*1.6+ph)+.2*sin(t*4.6+ph*1.7))*.0013+vec2(sin(t*.8+w.x*.35)*.0018,0.))*gust/clamp(min(D,60.)*.12,.7,3.);
+ vec4 b=texture2D(sky,uv);float L=0.;vec2 o=vec2(0.);if(indoor<.5){float g0=texture2D(dep,uv).b;if(g0>.25){vec3 w3=eye+d*min(D,60.);vec2 w=w3.xz+vec2(1.1,-.8)*w3.y; // height counts too, or a gust crosses the trees as one straight line
+  float gust=(.45+.85*smoothstep(.1,.9,.65*n2(w*.09-vec2(t*.30,t*.11)*wind)+.35*n2(w.yx*.23+vec2(t*.17,-t*.21))))*wind,far=n2(w*.31+5.)*6.28;
+  float ph=n2(uv*vec2(64.,42.))*6.28;vec2 q=(vec2(sin(t*1.9+ph+far)+.35*sin(t*4.1+ph*2.),.5*cos(t*1.6+ph)+.2*sin(t*4.6+ph*1.7))*.0013+vec2(sin(t*.8+far*1.3)*.0018,0.))*gust/clamp(min(D,60.)*.12,.7,3.);
   // stay clear of solid edges
   if(min(texture2D(dep,uv+q).b,min(texture2D(dep,uv+q*1.6+vec2(px.x*3.,0.)).b,texture2D(dep,uv+q*1.6-vec2(px.x*3.,0.)).b))>.25){o=q;b=texture2D(sky,uv+o);D=distAt(uv+o);L=step(.75,g0);}}}
  vec3 base=b.rgb*b.rgb*k.x;vec3 A=pow(texture2D(s0,uv+o).rgb,vec3(2.)),C=pow(texture2D(s1,uv+o).rgb,vec3(2.));float sr=(dot(A,m0)+dot(C,m1))*k.y;
@@ -230,8 +231,9 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
   else{const vis=here&&(world.view!=='street'||man.position.x<-3),c=(vis?V(man.position.x,man.position.y+(port?.62+(world.view==='farm'?.42*e:0):.95),man.position.z):world.view==='street'?V(-9.5,.35,7.6):world.view==='farm'?V(.6,1,-3):V(-1.8,.4,1.2)).sub(ey),D=c.length();ty=Math.atan2(-c.x,-c.z);fov=port?(world.view==='street'?cl(330/D,24,52):48)-(world.view==='farm'?5:13)*e:36-9*e;tp=Math.atan2(c.y,Math.hypot(c.x,c.z))-(port?fov*R*(vh<720?.21:.15):0)}
   if(world.task==='cook'&&world.view==='house'&&here){const q=cook.frame(cam.aspect,e,ey);ty=q.ty;tp=q.tp;fov=q.fov}
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),mid=-cur.head0;if(!world.user&&!drag){const k=world.snap?1:1-Math.exp(-dt*1.1);if(world.snap)cf=fov;world.yaw+=wrap(ty-world.yaw)*k;world.pitch+=(tp-world.pitch)*k}world.snap=0;
-  cf+=(fov-cf)*(1-Math.exp(-dt*1.5));cam.fov=cf;const hv=cf*R/2,hh=Math.atan(Math.tan(hv)*cam.aspect),lim=Math.max(0,cur.lonr-hh*1.06);pan(dt,-lim,lim,cur.lor+hv*1.03,cur.hir-hv*1.03,wrap,mid);world.yaw=mid+cl(wrap(world.yaw-mid),-lim,lim);world.pitch=cl(world.pitch,cur.lor+hv*1.03,cur.hir-hv*1.03);
-  cam.rotation.set(world.pitch+Math.sin(T*.31)*.0014,world.yaw+Math.sin(T*.23)*.0018,0);cam.position.copy(ey);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+  cf+=(fov-cf)*(1-Math.exp(-dt*1.5));if(world.hold)cf=world.hold.fov(cam.aspect);cam.fov=cf;const hv=cf*R/2,hh=Math.atan(Math.tan(hv)*cam.aspect),lim=Math.max(0,cur.lonr-hh*1.06);pan(dt,-lim,lim,cur.lor+hv*1.03,cur.hir-hv*1.03,wrap,mid);world.yaw=mid+cl(wrap(world.yaw-mid),-lim,lim);world.pitch=cl(world.pitch,cur.lor+hv*1.03,cur.hir-hv*1.03);
+  if(world.hold){world.yaw=world.hold.yaw;world.pitch=world.hold.pitch;glide=null} // the launch picture never moves
+  const sway=world.sway=world.hold?0:Math.min(1,(world.sway||0)+dt*.4);cam.rotation.set(world.pitch+Math.sin(T*.31)*.0014*sway,world.yaw+Math.sin(T*.23)*.0018*sway,0);cam.position.copy(ey);cam.updateProjectionMatrix();cam.updateMatrixWorld();
   if(world.dbg){const[q,l,f]=world.dbg;cam.position.copy(man.localToWorld(V(...q)));cam.up.set(0,1,0);cam.lookAt(man.localToWorld(V(...l)));cam.fov=f;cam.updateProjectionMatrix();cam.updateMatrixWorld()}
   U.iv.value.copy(cam.projectionMatrixInverse).premultiply(cam.matrixWorld);const m=cam.projectionMatrix.elements;U.pj.value.set(m[10],m[14]);cam.getWorldDirection(U.fw.value);
   rain.step(dt,T,E,cam);shadows();if(world.dbg)bg.visible=false;FX.render(scene,cam,T,world.dbg||E.inside?0:Math.min(1,E.sc[0]*.3)*(1-.6*cs));world.snapL=0};
