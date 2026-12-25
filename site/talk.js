@@ -24,7 +24,7 @@ const clean=r=>{const s=x=>x==null?'':String(x);const f=r?.fix&&r.fix.better?{sa
 const past=h=>h.slice(-12).map(m=>(m.me?'Friend: ':'Leng: ')+m.t).join('\n')||'(just met up)';
 
 export class Talk{
- constructor(){this.hist=[];this.sample=null;this.tts=null;this.key=store.get('key')||'';this.you=store.get('you')||'';this.ac=null}
+ constructor(){this.vol=+(store.get('vol')??1);this.mic=0;this.hist=[];this.sample=null;this.tts=null;this.key=store.get('key')||'';this.you=store.get('you')||'';this.ac=null}
  async connect(){const u=n=>self.claude?.use?self.claude.use(n).catch(()=>null):Promise.resolve(null);u('sample').then(s=>this.sample=s);u('tts').then(t=>this.tts=t)}
  get google(){return !!this.key}
  get ready(){return this.google||!!this.sample}
@@ -51,7 +51,7 @@ export class Talk{
  async speak(r,on){this.stop();const my=this.turn=(this.turn||0)+1;
   try{if(this.google){let v;try{v=await this.voice()}catch{v='Puck'}if(my!==this.turn)return;
     const body={model:'gemini-3.8-flash-tts',input:[{type:'user_input',content:[{type:'text',text:r.th,annotations:[{type:'speech_metadata',style:`${r.mood||'relaxed'}, casual, chatting to a close friend, words running together`}]}]}],response_format:{type:'audio'},generation_config:{speech_config:[{voice:v}]}};
-    const ac=this.audio(),an=ac.createAnalyser();an.fftSize=512;an.connect(ac.destination);this.srcs=[];
+    const ac=this.audio(),an=ac.createAnalyser();an.fftSize=512;const vg=this.vg=ac.createGain();vg.gain.value=this.vol;an.connect(vg);vg.connect(ac.destination);this.srcs=[];
     // plays each piece the moment it arrives
     let at=0,odd=null,got=0;const cancel=this.sig=new AbortController();
     const add=b=>{let u=Uint8Array.from(atob(b),c=>c.charCodeAt(0));if(!got&&u.length>44&&String.fromCharCode(...u.subarray(0,4))==='RIFF')u=u.subarray(44);if(odd!==null){const w=new Uint8Array(u.length+1);w[0]=odd;w.set(u,1);u=w;odd=null}if(u.length%2){odd=u[u.length-1];u=u.subarray(0,-1)}if(!u.length)return;
@@ -62,6 +62,7 @@ export class Talk{
    else if(this.tts){on(true);await this.tts.speak(r.th,{language:'th',rate:1.18})}
    else await new Promise(k=>{on(true);this.fake=setTimeout(k,600+r.th.length*70)})}
   catch(e){this.err=e}finally{if(my===this.turn){this.an=null;on(false)}}}
+ volume(v){this.vol=v;store.set('vol',v);if(this.vg)this.vg.gain.value=v}
  stop(){this.turn=(this.turn||0)+1;this.sig?.abort();for(const s of this.srcs||[])try{s.stop()}catch{}this.srcs=[];this.an=null;clearTimeout(this.fake);this.tts?.stop?.()}
  level(){if(!this.an)return -1;const b=new Uint8Array(this.an.fftSize);this.an.getByteTimeDomainData(b);let s=0;for(const x of b)s+=(x-128)**2;return Math.min(1,Math.sqrt(s/b.length)/34)}
 
@@ -69,7 +70,7 @@ export class Talk{
  async record(onState){const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});const ac=this.audio(),src=ac.createMediaStreamSource(st),p=ac.createScriptProcessor(4096,1,1),ch=[];let spoke=0,quiet=0,all=0;
   return new Promise(res=>{const end=()=>{if(!this.endRec)return;this.endRec=null;p.disconnect();src.disconnect();st.getTracks().forEach(t=>t.stop());onState(false);if(!spoke)return res(null);const n=ch.reduce((a,c)=>a+c.length,0),f=new Float32Array(n);let o=0;for(const c of ch){f.set(c,o);o+=c.length}const k=ac.sampleRate/16000,m=Math.floor(n/k),v=new DataView(new ArrayBuffer(44+m*2)),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');v.setUint32(4,36+m*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,m*2,true);
     for(let i=0;i<m;i++){let s=0,a=Math.floor(i*k),b=Math.max(a+1,Math.floor((i+1)*k));for(let q=a;q<b&&q<n;q++)s+=f[q];v.setInt16(44+i*2,Math.max(-1,Math.min(1,s/(b-a)))*32767,true)}const u=new Uint8Array(v.buffer);let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode(...u.subarray(i,i+8192));res(btoa(t))};
-   this.endRec=end;p.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);ch.push(new Float32Array(d));let s=0;for(const x of d)s+=x*x;const l=Math.sqrt(s/d.length),dt=d.length/ac.sampleRate;all+=dt;if(l>.018){spoke+=dt;quiet=0}else quiet+=dt;if((spoke>.25&&quiet>.8)||all>25||(all>7&&!spoke))end()};src.connect(p);p.connect(ac.destination);onState(true)})}
+   this.endRec=end;p.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);ch.push(new Float32Array(d));let s=0;for(const x of d)s+=x*x;const l=Math.sqrt(s/d.length),dt=d.length/ac.sampleRate;this.mic=Math.min(1,l*7);all+=dt;if(l>.018){spoke+=dt;quiet=0}else quiet+=dt;if((spoke>.25&&quiet>.8)||all>25||(all>7&&!spoke))end()};src.connect(p);p.connect(ac.destination);onState(true)})}
 
  // small sounds from his work
  thock(k){if(!this.ac||this.ac.state!=='running')return;const ac=this.ac,t=ac.currentTime,n=ac.createBuffer(1,ac.sampleRate*.35,ac.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++){const x=i/ac.sampleRate;d[i]=(Math.random()*2-1)*(k==='chop'?Math.exp(-x*38):k==='set'?Math.exp(-x*60)*.4:Math.sin(Math.min(1,x*3)*3.14)*.10)}const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=n;f.type=k==='rake'?'highpass':'lowpass';f.frequency.value=k==='rake'?2600:k==='chop'?900:500;g.gain.value=k==='chop'?.5:.28;s.connect(f).connect(g).connect(ac.destination);s.start(t);if(k==='chop'){const o=ac.createOscillator(),q=ac.createGain();o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(85,t+.09);q.gain.setValueAtTime(.35,t);q.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(q).connect(ac.destination);o.start(t);o.stop(t+.15)}}

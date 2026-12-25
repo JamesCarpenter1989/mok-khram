@@ -8,6 +8,8 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Ma
 // what he does, where he stands (x, z on the ground), which view shows it, what he wears
 export const PLACE={rake:{p:[-3.35,1.02],yaw:0,coat:'camo',area:'village',view:'house'},chop:{p:[1.055,1.14],yaw:.35,coat:'camo',area:'village',view:'house'},sit:{p:[-2.5,.115],yaw:.12,coat:'hmong',area:'village',view:'house'},
  shop:{p:[-8.551,8.85],yaw:-.186,coat:'hmong',area:'village',view:'street'},farm:{p:[1.02,-1.42],yaw:-1.15,coat:'camo',area:'farm',view:'farm'},sleep:{p:[2.0,-2.62],yaw:0,coat:'hmong',area:'room',view:'room'}};
+// how light his skin is (multiplies the skin texture)
+const SKIN=self.SKIN||[1.36,1.42,1.46];
 export const VIEWS={house:{area:'village'},street:{area:'village'},farm:{area:'farm'},room:{area:'room'}};
 export const plan=h=>h<5.4||h>=22.2?'sleep':h<6.6?'sit':h<9.6?'farm':h<12?'rake':h<13.4?'sit':h<15.4?'rake':h<17?'chop':h<18.2?'shop':'sit';
 const YARD=[[-2.7,.62],[-1.55,.36],[-.35,.36],[.45,.75]],TOSHOP=[[-4.75,1.25],[-5.93,3.34],[-7.1,5.43],[-8.25,7.45],[-8.42,8.1]];
@@ -105,6 +107,8 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
   f.updateMatrixWorld(true);f.traverse(o=>{if(!o.isSkinnedMesh)return;const mt=[].concat(o.material)[0];if(!/skin|body|arm|hand/i.test(mt.name+o.name)||/face|head|jacket|jean|shirt|hair|eye/i.test(o.name))return;const bi=n=>o.skeleton.bones.findIndex(b=>b.name===n),P=o.geometry.attributes.position,I=o.geometry.attributes.skinIndex,Wt=o.geometry.attributes.skinWeight,a=new Float32Array(P.count).fill(9),jp=n=>{const i=bi(n);return i<0?null:V().setFromMatrixPosition(o.skeleton.boneInverses[i].clone().invert())};
    for(const S of['Left','Right']){const s=jp(S+'Arm'),e=jp(S+'ForeArm'),h=jp(S+'Hand');if(!s||!e||!h){console.warn('arm joints');continue}const ids=[bi(S+'Arm'),bi(S+'ForeArm'),bi(S+'Shoulder')],p=V(),se=e.clone().sub(s),eh=h.clone().sub(e);for(let i=0;i<P.count;i++){let w=0;for(let k=0;k<4;k++)if(ids.includes(I.getComponent(i,k)))w+=Wt.getComponent(i,k);if(w<.5)continue;p.fromBufferAttribute(P,i);const u=p.clone().sub(s).dot(se)/se.lengthSq(),v=p.clone().sub(e).dot(eh)/eh.lengthSq();a[i]=v>0?1+v:Math.min(1,u)}}
    o.geometry.setAttribute('arm',new THREE.BufferAttribute(a,1));for(const m of[].concat(o.material)){const pr=m.onBeforeCompile;m.onBeforeCompile=(q,r)=>{pr?.call(m,q,r);q.uniforms.sleeve=sleeve;q.vertexShader='attribute float arm;varying float vArm;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvArm=arm;');q.fragmentShader='varying float vArm;uniform float sleeve;\n'+q.fragmentShader.replace('#include <map_fragment>','if(vArm<sleeve)discard;\n#include <map_fragment>')}}});
+  // skin tone
+  f.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))if(/^skin/.test(m.name)&&!m.toned){m.toned=1;m.color.setRGB(...SKIN)}});
   // softer, shorter chin and a fuller line from cheek to jaw; off-white teeth in the shade of the mouth
   f.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material)){if(/^teeth/.test(m.name)){m.color.set('#a39a8c');m.envMapIntensity=.1}if(/^gums/.test(m.name)){m.color.multiplyScalar(.55);m.envMapIntensity=.1}}if(o.name!=='head'&&o.parent?.name!=='head')return;const P=o.geometry.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i);if(y>1.55||y<1.44||z<.03)continue;const c=sm(1.533,1.503,y)*sm(1.455,1.480,y)*sm(.085,.140,z)*Math.exp(-((x/.034)**2)),j=Math.exp(-(((Math.abs(x)-.043)/.020)**2))*Math.exp(-(((y-1.507)/.022)**2))*sm(.045,.085,z);P.setXYZ(i,x+Math.sign(x)*.0042*j,y+.0055*c,z-.0085*c)}P.needsUpdate=true});
   // the back of the T-shirt is never seen under a jacket
@@ -157,7 +161,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
   const dusk=Math.exp(-Math.pow((el+1)/6.5,2));U.zen.value.set(mix(.0022,.17,day),mix(.0040,.33,day),mix(.0125,.66,day));U.hor.value.set(mix(.006,.62,day)+dusk*.42,mix(.009,.72,day)+dusk*.10,mix(.022,.86,day)-dusk*.18*day);U.glow.value.set(1.5,.80,.36).multiplyScalar(mix(.35,1,low)*sm(-9,1,el));
   const mist=Math.exp(-Math.pow((h-6.7)/1.35,2))*.95+.10*nt;U.fog.value.set(mix(.004,.40,day)+dusk*.05,mix(.006,.44,day)+dusk*.025,mix(.013,.52,day)+dusk*.015,mix(.0022,.0105,mist));{const w=U.fog.value.w,q=VIEWS[world.view].area==='room'?0:w*(1+w*42);scene.fog.density=q;scene.fog.color.setRGB(U.fog.value.x,U.fog.value.y,U.fog.value.z)}
   const v=cur||{},hr=useMoon?cl(mh,8,17):h,hs=v.hours||[7],n=hs.length;let i=0;while(i<n-2&&hr>=hs[i+1])i++;const f=cl((hr-hs[i])/((hs[i+1]||hs[i]+1)-hs[i])),wgt=[[i,1-f],[Math.min(i+1,n-1),f]];const pa=Math.floor(i/3),pb=Math.floor(Math.min(i+1,n-1)/3);const m0=[0,0,0],m1=[0,0,0];for(const[q,w]of wgt)(Math.floor(q/3)===pa?m0:m1)[q%3]+=w;if(v.suns){U.s0.value=v.suns[pa];U.s1.value=v.suns[pb]}U.m0.value.set(...m0);U.m1.value.set(...m1);
-  const inside=world.view==='room',on=sm(-1,-5,el)+0,lamp=world.view==='street'&&el>-5?Math.max(.7,1-sm(-5,-.5,el)):(inside?(st.mode==='sleep'&&world.area==='room'?(world.wake>0?1:.45):1):(h>22.6||h<4.8?.6:1))*Math.max(0,1-sm(inside?-5:-3,inside?-.5:4.5,el));U.lampC.value+=((inside?Math.max(lamp,0):lamp)-U.lampC.value)*(world.snapL?1:.05);
+  const inside=world.view==='room',on=sm(-1,-5,el)+0,lamp=world.view==='street'&&el>-5?Math.max(.7,1-sm(-5,-.5,el)):(inside?(st.mode==='sleep'&&world.area==='room'?(world.wake>0?1:.45):1):(h>22.6||h<4.8?.6:1))*Math.max(0,1-sm(inside?2:-3,inside?13:4.5,el));U.lampC.value+=((inside?Math.max(lamp,0):lamp)-U.lampC.value)*(world.snapL?1:.05);
   expo(inside?mix(24,8.5,sm(-4,14,el)):mix(6.2,1.22,Math.pow(day,.6))*(1+.25*low*day)*(world.view==='house'?1+.85*sm(12.3,15.2,h)*sm(-9,0,el):world.view==='street'?1.32:1+.45*sm(14.5,16.2,h)*sm(-9,0,el)));
   E={h,el,day,nt,sc,sk,k,hr,wgt,lampv:U.lampC.value,inside}};
  // sunlight reaching a point on the ground, read from the same layers the scene uses
@@ -175,7 +179,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
  const dMat=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});
 
  world.frame=dt=>{
-  dt=Math.min(dt,.06);const T=U.t.value+=dt;if(canvas.clientWidth!==vw||canvas.clientHeight!==vh){vw=canvas.clientWidth;vh=canvas.clientHeight;r.setSize(vw,vh,false);cam.aspect=vw/vh}
+  dt=Math.max(.0001,Math.min(dt,.06));const T=U.t.value+=dt;if(canvas.clientWidth!==vw||canvas.clientHeight!==vh){vw=canvas.clientWidth;vh=canvas.clientHeight;r.setSize(vw,vh,false);cam.aspect=vw/vh}
   if(!cur)return;light();const here=world.area===VIEWS[world.view].area;man.visible=here;
   if(route){const left=route.L-route.s,want=Math.min(1.12,Math.sqrt(Math.max(.02,left)*1.5)+.12);vel+=(want-vel)*(1-Math.exp(-dt*3.2));
    const p0=route.c.getPointAt(cl(route.s/route.L)),d=route.c.getTangentAt(cl((route.s+.12)/route.L)),y=Math.atan2(d.x,d.z);let e=y-heading;e=Math.atan2(Math.sin(e),Math.cos(e));heading+=cl(e,-3.2*dt,3.2*dt)*Math.min(1,Math.abs(e)*3+.15);
@@ -200,7 +204,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0006,.9994);float D=distA
   focus.copy(st.mode==='sleep'?V(1.1,.45,-2.62):man.position);const cs=E.inside?0:cloud(focus.x+E.k.d.x/Math.max(E.k.d.y,.12)*420,focus.z+E.k.d.z/Math.max(E.k.d.y,.12)*420);const want=here?litAt(V(focus.x,focus.y+.03,focus.z))*.6+.4*litAt(V(focus.x,focus.y+1.1,focus.z)):1;lit+=(want-lit)*(world.snapL?1:1-Math.exp(-dt*3));
   // the light measured at this spot: open sky, bounced sun and lamps, as spherical harmonics
   const ck=1-.74*cs,lv2=lv;shAt(focus.x,focus.y+(st.mode==='sleep'?.3:.95),focus.z,ck,lv2,SH);const L0=lumSH(SH);
-  key.color.setRGB(E.sc[0],E.sc[1],E.sc[2]);key.intensity=Math.PI*ck*(E.inside?.35:1);lengLight.value.set(lit,1);
+  key.color.setRGB(E.sc[0],E.sc[1],E.sc[2]);key.intensity=Math.PI*ck*(E.inside?.35:1);lengLight.value.set(lit*.84,E.inside?1.15:1.12+.42*(1-Math.min(1,lit))*E.day+.95*(1-E.day)); // a touch of fill, as on a film set
   // the stronger side of that light is a soft shadowed lamp of its own, the rest wraps round
   {const lx=SH[9]*.3+SH[10]*.6+SH[11]*.1,ly=SH[3]*.3+SH[4]*.6+SH[5]*.1,lz=SH[6]*.3+SH[7]*.6+SH[8]*.1,n=Math.hypot(lx,ly,lz)||1e-6,e=.62*n/.4886;const d=V(lx/n,Math.max(.12,ly/n),lz/n).normalize();fdir.lerp(d,world.snapL?1:1-Math.exp(-dt*2)).normalize();const l0=Math.max(1e-6,SH[0]*.3+SH[1]*.6+SH[2]*.1);
    for(let c=0;c<3;c++){const k=SH[c]/l0*e;fc[c]=k;SH[c]-=.2821*k*.72;SH[3+c]-=.4886*k*fdir.y;SH[6+c]-=.4886*k*fdir.z;SH[9+c]-=.4886*k*fdir.x}
