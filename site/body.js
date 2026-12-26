@@ -143,7 +143,7 @@ export class Body{
   const D=V().lerpVectors(V(.30,-.80,.52),V(.20,-.05,1),go),PN=V().lerpVectors(V(.25,-.45,-.80),V(.62,-.74,.06),go);
   p.tool={kind:'pick',axis:V(0,1,0),R:me,L:branch,wr:0,wl:0,rest:R,dR:D,nR:PN,dL:V(-.34,.10,.94),nL:V(-.70,-.70,.10)};
   this.bend(p,(.13+.045*go)*R,V(1,0,0),['Spine','Spine1','Spine2']);this.bend(p,(.05-.05*go)*R,V(0,1,0),['Spine','Spine1','Spine2']);
-  p.arms=att;p.pick=[.80-.45*Math.sin(mv*Math.PI),Math.max(.30,.52*work+.36*pull,(go>.02&&u>.56?.85:0)*(1-drop))*(1-.7*drop)];p.feet=[V(.13,0,.07),V(-.13,0,-.08)];p.toe=[.2,-.3];p.hips.y-=.012;
+  p.arms=att;p.pick=[R*(.80-.45*Math.sin(mv*Math.PI)),R*Math.max(.30,.52*work+.36*pull,(go>.02&&u>.56?.85:0)*(1-drop))*(1-.7*drop)];p.feet=[V(.13,0,.07),V(-.13,0,-.08)];p.toe=[.2,-.3];p.hips.y-=.012;
   p.watch=V().lerpVectors(V().lerpVectors(a,branch,.35),V(-.03,1.03,.30),sm(.70,.80,u)*(1-sm(.90,1,u))*.7);return p}
  sleepPose(wake){ // on his back, head turned to the room, one hand on his belly under the blanket
   const q={};for(const n of this.names)q[n]=this.rest[n].clone();const p={q,hips:V(0,0,0),tool:{kind:'',axis:V(0,1,0),R:V(-.02,1.02,.14),L:V(.25,.82,.0),wr:0,wl:0,rest:1},feet:[V(.15,0,-.01),V(-.11,.018,0)],toe:[.5,-.5],flat:1,watch:wake?null:V(-1.5,1.55,1.4)};
@@ -178,7 +178,7 @@ export class Body{
   this.gz=(this.gz??4)-dt;if(this.gz<0){this.gl=this.gl?0:1;this.gz=this.gl?.7+Math.random()*.9:3.5+Math.random()*4.5;this.gd=V((Math.random()<.5?-1:1)*(.5+Math.random()*.5),-.15-Math.random()*.35,0)}this.go=(this.go||V()).lerp(this.gl&&!p.flat?this.gd:V(),1-Math.exp(-dt*6));
   const hd=wp.Head.clone(),cur=V(0,0,1).applyQuaternion(wq.Head.clone().multiply(this.rest.Head.clone().invert())),want=V().subVectors(this.lk,hd.add(V(0,.08,0))).normalize();want.addScaledVector(this.go,.22*cl(this.att+(p.step?0:.6))).normalize();
   const nod=Math.sin(this.t*5.2)*.035*(st.nod||0)+Math.sin(this.t*2.3)*.02*this.tk;
-  const ang=Math.min(1.15,cur.angleTo(want)),ax=V().crossVectors(cur,want);if(ax.lengthSq()>1e-6){ax.normalize();const f=.90;for(const[n,w]of[['Spine2',.12],['Neck',.45],['Head',1]]){const r=new THREE.Quaternion().setFromAxisAngle(ax,ang*f*w);p.q[n]=r.multiply(p.q[n].clone())}}
+  const ang=Math.min(this.mode==='farm'?lerp(.74,1.15,this.att):1.15,cur.angleTo(want)),ax=V().crossVectors(cur,want);if(ax.lengthSq()>1e-6){ax.normalize();const f=.90;for(const[n,w]of(this.mode==='farm'&&this.att<.98?[['Spine1',.10*(1-this.att)],['Spine2',lerp(.30,.12,this.att)],['Neck',lerp(.66,.45,this.att)],['Head',1]]:[['Spine2',.12],['Neck',.45],['Head',1]])){const r=new THREE.Quaternion().setFromAxisAngle(ax,ang*f*w);p.q[n]=r.multiply(p.q[n].clone())}}
   p.q.Head=new THREE.Quaternion().setFromAxisAngle(V(1,0,0),nod).multiply(p.q.Head);
   // keep the head level rather than rolled
   {const up=V(0,1,0).applyQuaternion(p.q.Head.clone().multiply(this.rest.Head.clone().invert())),fw=V(0,0,1).applyQuaternion(p.q.Head.clone().multiply(this.rest.Head.clone().invert())),rt=V().crossVectors(up,fw),roll=Math.asin(cl(rt.y,-1,1));p.q.Head.premultiply(new THREE.Quaternion().setFromAxisAngle(fw,-roll*.88))}
