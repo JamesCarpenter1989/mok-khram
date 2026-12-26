@@ -252,7 +252,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
 
  // looking around: one finger moves a target, the camera glides after it and coasts a little when you let go. There is no zoom.
  // The page listens for double taps itself (that starts the microphone)
- world.scale=1;world.zoomTo=1;const ZMAX=()=>Math.min(105,((cur?cur.hir-cur.lor:2.1)/R)/1.05);let auto=46;const fing=new Map();let glide=null,lead=null;const busyHand=()=>fing.size>0||!!glide;
+ world.scale=1;world.zoomTo=1;const ZMIN=12,ZMAX=()=>Math.min(105,((cur?cur.hir-cur.lor:2.1)/R)/1.05);let auto=46;const fing=new Map();let glide=null,lead=null;const busyHand=()=>fing.size>0||!!glide;
  // the zoom follows the fingers quickly, and drifts back slowly when he sets off for another task
  world.scaleBack=()=>{world.zoomTo=1;world.zr=1.7;world.user=0;glide=null};
  const grab=()=>{lead=null;if(fing.size===1){const[id,p]=[...fing][0];lead={id,x:p[0],y:p[1],t:p[2],far:0};glide={y:world.yaw,p:world.pitch,vy:0,vp:0,on:1}}else glide=null};
