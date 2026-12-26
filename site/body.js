@@ -45,7 +45,7 @@ export class Body{
    w.under=w.ank.map((a,s)=>{let b=0,m=9;a.forEach((p,i)=>{if(w.con[s][i]&&Math.abs(p.z)<m){m=Math.abs(p.z);b=i}});return b/N})}
   this.eyeOut=.085;this.eyeGap=.0011; // outward correction so his pupils sit centred between the lids
   this.t=0;this.w={work:1};this.mode='rake';this.talk=0;this.look=0;this.lookAt=V(0,1.5,3);this.lq=Q();this.morphs=[];root.traverse(o=>{if(o.morphTargetDictionary)this.morphs.push(o)});
-  this.hands={Left:this.newHand(HANG),Right:this.newHand(HANG)};this.plant=[null,null];this.lean={from:.6,to:.6,t:9,next:5};this.gest={next:.4,on:0};
+  this.hands={Left:this.newHand(HANG),Right:this.newHand(HANG)};this.plant=[null,null];this.lean={from:.6,to:.6,t:9,next:5};this.gest={next:.4,on:0};this.lapv={at:.596,x:.010,y:.131,in:.18,dn:-.11,roll:.13,f:[[-.03,.04,.04],[-.02,.20,.10],[-.11,.11,.10],[-.19,.04,.10],[-.24,0,.08]]};
   this.tool={R:V(),L:V(),axis:V(0,1,0),wr:0,wl:0,pr:V(),kind:''};this.blink=2;this.mouth=0;this.gl=0;this.cur=null;this.fade=1;this.events=[];this.ct=2; // the chop clock must exist even if he starts chopping while listening
  }
  prep(c,joints){
@@ -215,7 +215,7 @@ export class Body{
    // life: slow drift, and the hand marks the words
    const act=cl((h.a.y+.44)/.15);a.x+=.006*Math.sin(this.t*.53+i0);a.z+=.010*Math.sin(this.t*.41+i0*2)+.012*act*Math.sin(this.t*2.3+i0);a.y+=act*(.045*(this.lv||0)+.008*Math.sin(this.t*3.1+i0));d.y+=act*.25*(this.lv||0);
    let tgt=S.clone().add(a.applyQuaternion(ch));d.applyQuaternion(ch);n.applyQuaternion(ch);
-   if(p.lap){const e=1-act,u=wp[s+'UpLeg'],l=wp[s+'Leg'],q=V().lerpVectors(u,l,k>0?.60:.66).add(V(-k*.012,.098,0)),f=V().subVectors(l,u).normalize();tgt.lerp(q,e);d.lerp(f.clone().add(V(-k*.35,-.12,0)),e);n.lerp(V(-k*.10,-1,0),e);pole.lerp(V(k*.75,-.25,-.55),e)}
+   if(p.lap){const e=1-act;(this.lapk=this.lapk||{})[s]=e;const u=wp[s+'UpLeg'],l=wp[s+'Leg'],c=this.lapv,q=V().lerpVectors(u,l,c.at+(k>0?0:.05)).add(V(-k*c.x,c.y,0)),f=V().subVectors(l,u).normalize();tgt.lerp(q,e);d.lerp(f.clone().add(V(-k*c.in,c.dn,0)),e);n.lerp(V(k*c.roll,-1,0),e);pole.lerp(V(k*.75,-.25,-.55),e)}
    d.normalize();n.addScaledVector(d,-n.dot(d)).normalize();
    this.ik(p,wp,wq,s+'Arm',s+'ForeArm',s+'Hand',tgt,pole,w,0);
    this.orient(p,s,d,n,w)}}
@@ -233,7 +233,7 @@ export class Body{
   set(a,m,V().subVectors(M,A).normalize());set(m,e,V().subVectors(E,M).normalize())}
 
  fingers(T,p){for(const s of['Left','Right']){const h=this.hand[s],w0=p.pick?p.pick[s==='Left'?0:1]*.72:s==='Right'?T.wr:Math.max(T.wl||0,T.wp||0),w=(this.fw=this.fw||{})[s]=lerp(this.fw[s]??w0,w0,1-Math.exp(-this.dt*14)),k=s==='Left'?1:-1;const ax=h.across;
-   for(const f of FIN)for(let i=1;i<4;i++){const o=this.b[s+'Hand'+f+i];if(!o)continue;const thumb=f==='Thumb',i0=FIN.indexOf(f),relax=((.14+.05*i0)*(i===1?1:1.25)+.03*Math.sin(this.t*.7+i0))*lerp(1,this.hands[s].c,p.armk||0),grip=T.wp>0&&s==='Left'?[.45,.5,.35][i-1]:[1.05,1.15,.75][i-1];let a=lerp(relax,grip,w||0);if(thumb)a=lerp(.08,[.25,.45,.5][i-1],w||0);
+   for(const f of FIN)for(let i=1;i<4;i++){const o=this.b[s+'Hand'+f+i];if(!o)continue;const thumb=f==='Thumb',i0=FIN.indexOf(f);let relax=((.14+.05*i0)*(i===1?1:1.25)+.03*Math.sin(this.t*.7+i0))*lerp(1,this.hands[s].c,p.armk||0),grip=T.wp>0&&s==='Left'?[.45,.5,.35][i-1]:[1.05,1.15,.75][i-1];if(p.lap){const e=(this.lapk?.[s]||0)*(p.armk||0);relax=lerp(relax,(this.lapv.f?.[i0]?.[i-1]??.1)+.02*Math.sin(this.t*.6+i0),e)}let a=lerp(relax,grip,w||0);if(thumb)a=lerp(.08,[.25,.45,.5][i-1],w||0);
      // rotate about the knuckle line, expressed in the finger's own rest frame
      const l=ax.clone().applyQuaternion(this.rest[s+'Hand']).applyQuaternion(this.rest[o.name].clone().invert());const q=new THREE.Quaternion().setFromAxisAngle(l.normalize(),-a*k*(thumb?.6:1));if(thumb&&i===1){const c=V().crossVectors(h.across,h.dir).applyQuaternion(this.rest[s+'Hand']).applyQuaternion(this.rest[o.name].clone().invert()).normalize();q.premultiply(new THREE.Quaternion().setFromAxisAngle(c,.36*(1-(w||0))))}o.quaternion.copy(o.userData.q0).multiply(q)}}}
 
