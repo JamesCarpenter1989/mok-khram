@@ -5,10 +5,10 @@ const HASH='float rh(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);re
 export class Rain{
  constructor(scene,U){this.a=0;this.wet=0;this.to=0;this.U=U;U.wet={value:0};U.rain={value:0};
   // sheets of rain, each hung at its own distance; the scene's own depth hides what is behind a post or under a roof
-  const g=new THREE.PlaneGeometry(1,1);this.sheets=[1.5,2.6,4.4,7.5,13].map((d,i)=>{const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{T:{value:0},a:{value:0},d:{value:d},yaw:{value:0},w:{value:1},c:{value:new THREE.Color()},s:{value:new THREE.Vector2()},seed:{value:i*17.3}},
+  const g=new THREE.PlaneGeometry(1,1);this.sheets=[1.5,2.6,4.4,7.5,13].map((d,i)=>{const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{T:{value:0},a:{value:0},d:{value:d},yaw:{value:0},w:{value:1},z:{value:1},c:{value:new THREE.Color()},s:{value:new THREE.Vector2()},seed:{value:i*17.3}},
    vertexShader:'varying vec2 q;uniform vec2 s;void main(){q=position.xy*s;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:'precision highp float;varying vec2 q;uniform float T,a,d,yaw,w,seed;uniform vec3 c;\n'+HASH+`float lay(vec2 p,float cw,float len,float sp,float s){p.x/=cw;float i=floor(p.x);float r=rh(vec2(i,s));float y=p.y/len+T*sp*(.85+.3*r)/len+r*37.;float j=floor(y),f=fract(y);float k=rh(vec2(i+j*7.31,j+s));if(k>a*.50)return 0.;float x=(fract(p.x)-.25-.5*rh(vec2(j,i+s)))*cw;float th=.0008+.00036*d;return exp(-x*x/(th*th))*smoothstep(0.,.25,f)*smoothstep(1.,.55,f)*(.5+.5*rh(vec2(j+3.,i)));}
-void main(){vec2 p=q;p.x-=yaw*d;p.x+=p.y*.07*w;float v=lay(p,.045+.014*d,.15+.026*d,7.6,seed)+lay(p+vec2(.37,1.9),.039+.013*d,.12+.022*d,8.4,seed+5.);if(v<.004)discard;gl_FragColor=vec4(c,min(1.,v)*(.15+.030*min(d,5.)));
+   fragmentShader:'precision highp float;varying vec2 q;uniform float T,a,d,yaw,w,z,seed;uniform vec3 c;\n'+HASH+`float lay(vec2 p,float cw,float len,float sp,float s){p.x/=cw;float i=floor(p.x);float r=rh(vec2(i,s));float y=p.y/len+T*sp*(.85+.3*r)/len+r*37.;float j=floor(y),f=fract(y);float k=rh(vec2(i+j*7.31,j+s));if(k>a*.50)return 0.;float x=(fract(p.x)-.25-.5*rh(vec2(j,i+s)))*cw;float th=(.0008+.00036*d)*z;return exp(-x*x/(th*th))*smoothstep(0.,.25,f)*smoothstep(1.,.55,f)*(.5+.5*rh(vec2(j+3.,i)));}
+void main(){vec2 p=q;p.x-=yaw*d;p.x+=p.y*.07*w;float v=lay(p,.045+.014*d,(.15+.026*d)*(.45+.55*z),7.6,seed)+lay(p+vec2(.37,1.9),.039+.013*d,(.12+.022*d)*(.45+.55*z),8.4,seed+5.);if(v<.004)discard;gl_FragColor=vec4(c,min(1.,v)*(.15+.030*min(d,5.))*mix(clamp((d-1.5)*.35,.0,.75),1.,smoothstep(.45,1.,z)));
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`}));m.frustumCulled=false;m.renderOrder=6;m.visible=false;scene.add(m);return m});
@@ -34,7 +34,7 @@ void main(){`).replace(a,`vec3 wr=vec3(0.);if(wet>.004&&indoor<.5&&D<90.){float 
  // E: the light of the moment; called last, once the camera is in place
  step(dt,T,E,cam){const to=this.to;this.a+=cl(to-this.a,-dt/14,dt/9);this.wet=cl(this.wet+(this.a>.12?dt*this.a/26:-dt/240));const U=this.U,out=!E.inside;U.wet.value=this.wet;U.rain.value=this.a;const s=E.sk||[0,0,0],lamp=(E.lampv||0)*.035,on=out&&this.a>.01;this.e.setFromQuaternion(cam.quaternion);
   const tn=Math.tan(cam.fov*Math.PI/360),L=[s[0]*.95+lamp+.004,s[1]*.97+lamp*.75+.0045,s[2]*.98+lamp*.45+.006];
-  for(const m of this.sheets){m.visible=on;if(!on)continue;const u=m.material.uniforms,d=u.d.value,h=2*d*tn*1.02;m.quaternion.copy(cam.quaternion);m.position.set(0,0,-d).applyQuaternion(cam.quaternion).add(cam.position);m.scale.set(h*cam.aspect,h,1);u.s.value.set(h*cam.aspect,h);u.T.value=T%1000;u.a.value=this.a;u.yaw.value=this.e.y;u.w.value=U.wind?.value||1;u.c.value.setRGB(...L)}
+  for(const m of this.sheets){m.visible=on;if(!on)continue;const u=m.material.uniforms,d=u.d.value,h=2*d*tn*1.02;m.quaternion.copy(cam.quaternion);m.position.set(0,0,-d).applyQuaternion(cam.quaternion).add(cam.position);m.scale.set(h*cam.aspect,h,1);u.s.value.set(h*cam.aspect,h);u.T.value=T%1000;u.z.value=cl(tn/.445,.3,1);u.a.value=this.a;u.yaw.value=this.e.y;u.w.value=U.wind?.value||1;u.c.value.setRGB(...L)}
   const run=cl(this.wet*1.2-.2)*(.25+.75*this.a);for(const m of this.eaves){m.visible=out&&run>.02;if(!m.visible)continue;const u=m.material.uniforms;u.T.value=T%1000;u.a.value=run;u.c.value.setRGB(...L)}}
 }
 // hiss of rain outside, a drumming tin roof when you are in his room, single drips after it stops, far thunder in a heavy one
