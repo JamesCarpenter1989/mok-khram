@@ -221,7 +221,7 @@ export class Body{
    // life: slow drift, and the hand marks the words
    const act=cl((h.a.y+.44)/.15);a.x+=.006*Math.sin(this.t*.53+i0);a.z+=.010*Math.sin(this.t*.41+i0*2)+.012*act*Math.sin(this.t*2.3+i0);a.y+=act*(.045*(this.lv||0)+.008*Math.sin(this.t*3.1+i0));d.y+=act*.25*(this.lv||0);
    let tgt=S.clone().add(a.applyQuaternion(ch));d.applyQuaternion(ch);n.applyQuaternion(ch);
-   if(p.lap){const e=1-act;(this.lapk=this.lapk||{})[s]=e;const u=wp[s+'UpLeg'],l=wp[s+'Leg'],c=this.lapv,q=V().lerpVectors(u,l,c.at+(k>0?0:.05)).add(V(-k*c.x,c.y,0)),f=V().subVectors(l,u).normalize();tgt.lerp(q,e);d.lerp(f.clone().add(V(-k*c.in,c.dn,0)),e);n.lerp(V(k*c.roll,-1,0),e);pole.lerp(V(k*.75,-.25,-.55),e)}
+   if(p.lap){const e=1-act;(this.lapk=this.lapk||{})[s]=e;const u=wp[s+'UpLeg'],l=wp[s+'Leg'],c=this.lapv,q=V().lerpVectors(u,l,c.at+(k>0?0:.05)).add(V(-k*c.x,c.y,0)),f=V().subVectors(l,u).normalize();tgt.lerp(q,e);d.lerp(f.clone().add(V(-k*c.in,c.dn,0)),e);n.lerp(V(k*c.roll,-1,0),e);pole.lerp(p.cook?V(k*.95,-.62,-.34):V(k*.75,-.25,-.55),e)}
    d.normalize();n.addScaledVector(d,-n.dot(d)).normalize();
    this.ik(p,wp,wq,s+'Arm',s+'ForeArm',s+'Hand',tgt,pole,w,0);
    this.orient(p,s,d,n,w)}}

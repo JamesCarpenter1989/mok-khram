@@ -27,6 +27,8 @@ function place(b,p,wp,wq,s,P,ori,pn,hd,o,w,pole){ // reach with the arm, turn th
  P.freeArms=function(p,wp,wq,w){const h=p.cook&&this.hands.Left,a=h&&h.a.clone(),k=h?sm(-.42,-.30,a.y):0;if(h){h.a.x-=.075*k;h.a.y+=.135*k;h.a.z+=.02*k}free.call(this,p,wp,wq,w);if(h)h.a.copy(a);if(p.cook)this.cook.arms(this,p,wp,wq)};
  P.fingers=function(T,p){fing.call(this,T,p);if(p.cook)this.cook.fingers(this,p)}}
 
+const KNEE={p:[0,.08,.02],h:[.20,-.45,.85],Y:[.90,.10,.15]};
+const FAN={p:[-.35,.228,.30],h:[.35,-.75,.60],Y:[.90,-.05,.10],a:.30};
 export class Cook{
  // o: {ownOf, light, H, U, cam, r} from world.js
  constructor(scene,o){Object.assign(this,o);this.scene=scene;this.g=new THREE.Group();scene.add(this.g);this.g.visible=false;this.ready=false;this.t=0;this.heat=.8;this.air=0;this.puff=0;this.phase='steam';this.look=V(0,.35,.45);this.post={lean:.32,twist:0,side:0};this.h={Left:{w:0},Right:{w:0}};this.held={};this.act=null;this.fl=1;this.items={};this.log_=[];
@@ -92,9 +94,10 @@ void main(){`).replace(/\n if\((lampC|e\.z)>\.001\)c\+=pow\([^\n]*/,s=>'\n vec3 
  tongsAt(p,Y,roll=0){Y=Y.clone().normalize();const X=V(0,1,0);X.addScaledVector(Y,-X.dot(Y)).normalize();const Z=V().crossVectors(X,Y);const q=Qn().setFromRotationMatrix(basis(X,Y,Z));return{p,q:Qn().setFromAxisAngle(Y,roll).multiply(q)}}
  holds(){const T=this.t,y0=this.items.stove.position.y-this.toW.elements[13],st=this.pt||{};return{
   // at the mouth of the stove, swinging from the wrist
-  fan:()=>{const f=this.fanA||0,a=.34*Math.sin(this.fanP||0)*f,s=this.fanAt([-.365+.010*Math.sin(this.fanP||0)*f,y0+.235,.215],[.40,-.24,.88],[.88,0,-.44]);s.q.premultiply(Qn().setFromAxisAngle(V(.1,-.97,-.1).normalize(),a));return this.gFan(s)},
+  // elbow bent, wrist in line with the forearm, palm down, the blade coming off the thumb side towards the mouth of the stove. The beat is a roll of the forearm with a little lift in it
+  fan:()=>{const f=this.fanA||0,F=this.fanTry?.p?this.fanTry:FAN,h=V(...F.h).normalize(),Y=V(...F.Y).normalize(),N=V().crossVectors(Y,h).normalize(),w=Math.sin(this.fanP||0),s=this.fanAt([F.p[0],F.p[1]+.014*Math.sin((this.fanP||0)-.5)*f,F.p[2]],F.Y,N.toArray());s.q.premultiply(Qn().setFromAxisAngle(h,F.a*w*f));return this.gFan(s)},
   // idle: hand on the outside of his knee, fan hanging
-  knee:()=>{const k=this.wpp?this.wpp.RightLeg:V(-.25,.45,.15),i=.10*Math.sin(T*.9)+.05*Math.sin(T*2.1);const s=this.fanAt([k.x-.075,k.y+.015+.004*Math.sin(T*1.2),k.z+.015],[.22,-.62+i,.75],[.96,0,-.28]);return this.gFan(s)},
+  knee:()=>{const k=this.wpp?this.wpp.RightLeg:V(-.25,.45,.15),i=.10*Math.sin(T*.9)+.05*Math.sin(T*2.1);const K=this.kneeTry||KNEE,h=V(...K.h).normalize(),Y=V(K.Y[0],K.Y[1]+i,K.Y[2]).normalize(),s=this.fanAt([k.x+K.p[0],k.y+K.p[1]+.004*Math.sin(T*1.2),k.z+K.p[2]],Y.toArray(),V().crossVectors(Y,h).normalize().toArray());return this.gFan(s)},
   fanRest:()=>this.gFan(this.lo(this.R.fan)),
   fanOver:()=>{const g=this.gFan(this.lo(this.R.fan));g.p.add(V(-.01,.09,.05));return g},
   tongRest:()=>this.gTongs(this.lo(this.R.tongs)),
@@ -109,7 +112,7 @@ void main(){`).replace(/\n if\((lampC|e\.z)>\.001\)c\+=pow\([^\n]*/,s=>'\n vec3 
  lo(s){return{p:s.p.clone().applyMatrix4(this.inv),q:this.invq.clone().multiply(s.q)}}
  // ---- things he does. k: hand keys [time, hold, extra lift on the way]; b: body [time, lean, twist, side]; w: what he watches; e: events
  A={
-  fan:()=>{const T=rnd(5.5,8);return{T,R:[[0,'knee'],[1.1,'fan'],[T-1.2,'fan'],[T,'knee']],b:[[0,.33,0,0],[1.1,.42,-.16,-.07],[T-1.2,.42,-.16,-.07],[T,.33,0,0]],w:[[0,'fire'],[T*.55,'mouth'],[T-1,'fire']],run:(t)=>{this.fanA=sm(1.0,1.6,t)*(1-sm(T-1.6,T-1.1,t))}}},
+  fan:()=>{const T=rnd(5.5,8);return{T,R:[[0,'knee'],[1.1,'fan'],[T-1.2,'fan'],[T,'knee']],b:[[0,.33,0,0],[1.1,.72,-.16,-.18],[T-1.2,.72,-.16,-.18],[T,.33,0,0]],w:[[0,'fire'],[T*.55,'mouth'],[T-1,'fire']],run:(t)=>{this.fanA=sm(1.0,1.6,t)*(1-sm(T-1.6,T-1.1,t))}}},
   rest:()=>{const T=rnd(3.5,6.5);return{T,R:[[0,'knee'],[T,'knee']],b:[[0,.33,0,0],[T*.5,.29,.05,0],[T,.33,0,0]],w:[[0,'fire'],[T*.3,Math.random()<.5?'road':'dog'],[T*.75,'fire']]}},
   chat:()=>{const T=3.2;return{T,R:[[0,'knee'],[T,'knee']],b:[[0,.27,-.10,0],[T,.27,-.10,0]],w:[[0,'fire']]}},
   chatfan:()=>{const T=4.4;return{T,R:[[0,'knee'],[1,'fan'],[T-1.1,'fan'],[T,'knee']],b:[[0,.27,-.10,0],[1,.38,-.18,-.05],[T-1.1,.38,-.18,-.05],[T,.27,-.10,0]],w:[[0,'mouth'],[T*.7,'fire']],run:t=>{this.fanA=.75*sm(.9,1.4,t)*(1-sm(T-1.5,T-1,t))}}},
