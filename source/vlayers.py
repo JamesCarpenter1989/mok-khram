@@ -54,6 +54,31 @@ def fine():
         u=N('ShaderNodeBump');u.inputs['Strength'].default_value=.5;u.inputs['Distance'].default_value=.0014 if w else .003;K(h,u.inputs['Height'])
         if b.inputs['Normal'].links:K(b.inputs['Normal'].links[0].from_socket,u.inputs['Normal'])
         K(u.outputs[0],b.inputs['Normal'])
+def shoproof():
+    "the shop's clear plastic sheets only mirrored the sky: weathered zinc and faded blue ones instead, one kind per sheet"
+    n=0
+    for o in bpy.data.objects:
+        if o.type!='MESH' or not o.data.materials:continue
+        me=o.data;ix=[i for i,m in enumerate(me.materials) if m and m.name=='skyl']
+        if not ix or not o.name.startswith('shop'):continue
+        F=[p for p in me.polygons if p.material_index in ix];par={}
+        def fd(x):
+            while par.setdefault(x,x)!=x:par[x]=par[par[x]];x=par[x]
+            return x
+        key=lambda v:tuple(round(c,4) for c in me.vertices[v].co)
+        for p in F:
+            v=[key(q) for q in p.vertices]
+            for q in v[1:]:par[fd(q)]=fd(v[0])
+        gr={}
+        for p in F:gr.setdefault(fd(key(p.vertices[0])),[]).append(p)
+        cen=lambda g:(o.matrix_world@(sum((p.center for p in g),Vector())/len(g)))
+        G=sorted(gr.values(),key=lambda g:(round(cen(g).z,1),cen(g).y));new=[]
+        for nm in('bluesheet','zinc','zincr'):
+            m=bpy.data.materials[nm].copy();m.name='NEW_'+nm;me.materials.append(m);new.append(len(me.materials)-1)
+        for k,g in enumerate(G):
+            for p in g:p.material_index=new[(0,1,0,2)[k%4]]
+        n+=len(G)
+    print('SHEETS',n)
 LAST=[None]
 def run(j,first):
     kind,out,ppd,spp=j[0],j[1],float(j[2]),int(j[3]);l0,l1,b0,b1=map(float,j[4:8]);vw=VIEWS[j[8] if len(j)>8 else 'village'];t0=time.time()
@@ -65,6 +90,7 @@ def run(j,first):
     LAST[0]=k
     bpy.ops.wm.open_mainfile(filepath='/home/claude/hm/env/'+vw['blend']);S=bpy.context.scene;S.render.use_persistent_data=True
     if 'env2' in vw['blend']:rail(S)
+    if 'env2' in vw['blend']:shoproof()
     if ppd>=80 and kind=='sky' and not os.environ.get('PLAIN'):fine()
     for n in bpy.data.node_groups['Haze'].nodes:
         if n.type=='EMISSION':n.inputs[1].default_value=0
@@ -91,6 +117,14 @@ def run(j,first):
         S.cycles.use_denoising=False;S.cycles.max_bounces=1;vl=S.view_layers[0];vl.use_pass_diffuse_color=True;vl.use_pass_ambient_occlusion=True;S.world.light_settings.distance=1.6
         t=S.compositing_node_group=bpy.data.node_groups.new('c','CompositorNodeTree');t.interface.new_socket('Image',in_out='OUTPUT',socket_type='NodeSocketColor');r=t.nodes.new('CompositorNodeRLayers');g=t.nodes.new('NodeGroupOutput');mx=t.nodes.new('ShaderNodeMix');mx.data_type='RGBA';mx.blend_type='MULTIPLY';mx.inputs[0].default_value=1
         print([o.name for o in r.outputs]);c=[i for i in mx.inputs if i.type=='RGBA'];t.links.new(r.outputs['Diffuse Color'],c[0]);t.links.new(r.outputs['Ambient Occlusion'],c[1]);t.links.new([o for o in mx.outputs if o.type=='RGBA'][0],g.inputs[0]);S.render.use_compositing=True
+    if kind=='rmask': # white where the new roof sheets are, black elsewhere
+        S.cycles.use_denoising=False;S.cycles.max_bounces=0
+        for m in bpy.data.materials:
+            if not m.node_tree:continue
+            for u in[q for q in m.node_tree.nodes if q.type=='OUTPUT_MATERIAL']:
+                e=m.node_tree.nodes.new('ShaderNodeEmission');c=1 if m.name.startswith('NEW_') else 0;e.inputs[0].default_value=(c,c,c,1)
+                for l in list(u.inputs[0].links):m.node_tree.links.remove(l)
+                m.node_tree.links.new(e.outputs[0],u.inputs[0])
     if kind=='mask':
         LEAF=('mango','jac','fern','frond','grassc','weed','leaf','coffee','cof','banana','papaya','greeng','cb0','cb1','cb2','cb3')
         for m in bpy.data.materials:

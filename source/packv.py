@@ -46,7 +46,10 @@ def tall(A,u0,u1,ppd,top,bot,near=False): # squeeze the top and bottom pictures 
 pre=C.get('caps');capS=[strips(f'{pre}{q}_sky')[0] for q in(('T','B') if pre=='cap' else ('t','b'))] if mid else [None,None];capM=[strips(f'{pre}{q}_mask',False)[0] for q in(('T','B') if pre=='cap' else ('t','b'))] if mid else [None,None]
 sp=(C['split']+LON)/(2*LON) if 'split' in C else 2;spans=[(0,sp),(sp,1)] if sp<1 else [(0,1)];tiles=[];raws=[]
 def load(i):
-    (sk,mk),(a,b)=C['tiles'][i],spans[i];A,x0,ppd=get('sky',sk);K,m0,mp=get('mask',mk,False);assert mp==ppd,(mp,ppd);W=round(2*LON*ppd);l0=max(0,round(a*W)-6) if i else 0;l1=min(W,round(b*W)+6);A=A[:,l0-x0:l1-x0].copy();K=K[:,l0-m0:l1-m0,:3].copy();h=min(len(A),len(K));u0,u1=l0/W,l1/W;return A[:h],K[:h],u0,u1,ppd
+    (sk,mk),(a,b)=C['tiles'][i],spans[i];A,x0,ppd=get('sky',sk);K,m0,mp=get('mask',mk,False);assert mp==ppd,(mp,ppd);W=round(2*LON*ppd);l0=max(0,round(a*W)-6) if i else 0;l1=min(W,round(b*W)+6);A=A[:,l0-x0:l1-x0].copy();K=K[:,l0-m0:l1-m0,:3].copy();h=min(len(A),len(K));u0,u1=l0/W,l1/W;A=A[:h];K=K[:h]
+    if mode=='village': # little clumps of leaves left hanging in the air, their twigs too thin to be drawn, are taken away
+        so=((A[...,3]>.35)|(K[...,2]>.5)).astype(np.uint8);n,lb,st,_=cv2.connectedComponentsWithStats(cv2.dilate(so,np.ones((5,5),np.uint8)),connectivity=8);lf=np.bincount(lb.ravel(),weights=((K[...,1]>.5)&(so>0)).ravel(),minlength=n);al=np.bincount(lb.ravel(),weights=so.ravel(),minlength=n);bad=(st[:,4]<ppd*ppd*6)&(lf>al*.5);bad[0]=False;bad[np.argmax(st[1:,4])+1]=False;g=bad[lb];print('clumps',int(bad.sum()),'pixels',int(g.sum()));A[g]=0;K[g]=0
+    return A,K,u0,u1,ppd
 ENC=.25 if mode=='room' else .5 # dark rooms get finer steps in the shadows
 sub=[];half=[]
 for i in range(len(spans)):
