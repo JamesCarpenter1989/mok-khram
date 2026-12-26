@@ -38,7 +38,7 @@ export class Body{
    const dir=p('Middle').sub(w).normalize(),across=p('Index').sub(p('Pinky')).normalize();if(!isFinite(across.x)||across.lengthSq()<.1)across.set(0,0,1);across.addScaledVector(dir,-across.dot(dir)).normalize();
    const palm=V().crossVectors(dir,across).multiplyScalar(s==='Left'?1:-1).normalize(); // out of the palm
    this.hand[s]={dir:dir.applyQuaternion(iq),across:across.applyQuaternion(iq),palm:palm.applyQuaternion(iq),L:p('Middle').distanceTo(w)||.09}}
-  this.clips={};for(const n in clips.clips)this.clips[n]=this.prep(clips.clips[n],clips.joints);
+  this.clips={};for(const n in clips.clips)this.clips[n]=this.prep(clips.clips[n],clips.joints,n==='idle');
   this.stride=this.prepWalk(clips.walk,clips.joints);
   {const w=this.stride,N=w.n;w.con=w.ank.map((a,s)=>a.map((p,i)=>{const q=a[(i+1)%N],r=a[(i+N-1)%N],v=(q.z-r.z)*N/2/w.stride;return p.y-w.min[s]<.022&&v<-.55&&v>-1.5?1:0}));
    // the moment each foot stands right under him: where a walk begins
@@ -48,7 +48,7 @@ export class Body{
   this.hands={Left:this.newHand(HANG),Right:this.newHand(HANG)};this.plant=[null,null];this.lean={from:.6,to:.6,t:9,next:5};this.gest={next:.4,on:0};this.lapv={at:.596,x:.010,y:.131,in:.18,dn:-.11,roll:.13,f:[[-.03,.04,.04],[-.02,.20,.10],[-.11,.11,.10],[-.19,.04,.10],[-.24,0,.08]]};
   this.tool={R:V(),L:V(),axis:V(0,1,0),wr:0,wl:0,pr:V(),kind:''};this.blink=2;this.mouth=0;this.gl=0;this.cur=null;this.fade=1;this.events=[];this.ct=2; // the chop clock must exist even if he starts chopping while listening
  }
- prep(c,joints){
+ prep(c,joints,calm){
   const o={n:c.n,q:{},pos:c.pos.map(p=>V(...p))},z=c.zero;const hi=joints.indexOf('Hips');
   // average facing removed so every clip faces +Z
   const f=V();for(const q of c.q[hi])f.add(V(0,0,1).applyQuaternion(new THREE.Quaternion(...q)));const yaw=new THREE.Quaternion().setFromAxisAngle(V(0,1,0),-Math.atan2(f.x,f.z));
@@ -57,6 +57,10 @@ export class Body{
    if(KID[n]){const kid=SRC[KID[n]],a=V().subVectors(this.pos0[KID[n]],this.pos0[n]).normalize(),d=V(...z[kid]).sub(V(...z[s])).normalize();C.setFromUnitVectors(a,d)}
    else if(/Hand$/.test(n)){const S=n.slice(0,-4),a=V().subVectors(this.pos0[n],this.pos0[S+'ForeArm']).normalize(),d=V(...z[SRC[n]]).sub(V(...z[SRC[S+'ForeArm']])).normalize();C.setFromUnitVectors(a,d)}
    const R=C.multiply(this.rest[n]);o.q[n]=c.q[i].map(q=>yaw.clone().multiply(new THREE.Quaternion(...q)).multiply(R))}
+  // standing about is slow: the recording's fine tremble is averaged out of it, or his clothes would shiver
+  if(calm){const S=5,W=12,g=[];for(let d=-W;d<=W;d++)g.push(Math.exp(-d*d/(2*S*S)));const at=(i,d)=>{let k=i+d;if(k<0)k=-k;if(k>o.n-1)k=2*(o.n-1)-k;return k};
+   for(const n of this.names){const A=o.q[n];o.q[n]=A.map((q,i)=>{let x=0,y=0,z=0,w=0;for(let d=-W;d<=W;d++){const r=A[at(i,d)],k=g[d+W]*(r.dot(q)<0?-1:1);x+=r.x*k;y+=r.y*k;z+=r.z*k;w+=r.w*k}return new THREE.Quaternion(x,y,z,w).normalize()})}
+   const A=o.pos;o.pos=A.map((q,i)=>{const v=V();let t=0;for(let d=-W;d<=W;d++){v.addScaledVector(A[at(i,d)],g[d+W]);t+=g[d+W]}return v.divideScalar(t)})}
   const m=V();o.pos.forEach(p=>m.add(p));o.mean=m.multiplyScalar(1/o.n);return o}
  prepWalk(w,joints){const c={n:w.n,pos:w.hip,zero:w.zero,q:joints.map((_,i)=>w.q[i])},hi=joints.indexOf('Hips'),o={n:w.n,q:{}};
   for(const n of this.names){const s=SRC[n],i=joints.indexOf(s),z=w.zero;let C=Q();const dir=(a,b)=>V(...z[b]).sub(V(...z[a])).normalize();if(KID[n])C.setFromUnitVectors(V().subVectors(this.pos0[KID[n]],this.pos0[n]).normalize(),dir(s,SRC[KID[n]]));else if(/Hand$/.test(n)){const S=n.slice(0,-4);C.setFromUnitVectors(V().subVectors(this.pos0[n],this.pos0[S+'ForeArm']).normalize(),dir(SRC[S+'ForeArm'],SRC[n]))}
@@ -66,7 +70,7 @@ export class Body{
 
  // ---- poses: each returns {q:{bone:worldQuat}, hips:V, tool:{...}, feet:[L,R], ik}
  base(clip,f,k=1){const q={},c=this.clips[clip];for(const n of this.names)q[n]=this.sample(c,f,n,Q());if(k<1)for(const n of this.names)q[n].slerp(this.rest[n],1-k);
-  const i=Math.floor(((f%c.n)+c.n)%c.n);return{q,hips:V((c.pos[i].x-c.mean.x),(c.pos[i].y-c.mean.y),(c.pos[i].z-c.mean.z))}}
+  const g=((f%c.n)+c.n)%c.n,i=Math.floor(g);return{q,hips:V().lerpVectors(c.pos[i],c.pos[Math.min(i+1,c.n-1)],g-i).sub(c.mean)}}
  ping(n,sp){const c=this.clips[n],L=c.n-2,x=(this.t*30*sp)%(2*L);return x<L?x:2*L-x} // back and forth: no jump
  calm(){const p=this.base('idle',this.ping('idle',.8),.55);p.hips.multiplyScalar(.35);return p}
  newHand(g){const f=a=>V(...a);return{a:f(g.at),d:f(g.dir),n:f(g.palm),c:g.curl,a0:f(g.at),d0:f(g.dir),n0:f(g.palm),c0:g.curl,a1:f(g.at),d1:f(g.dir),n1:f(g.palm),c1:g.curl,t:1,T:1}}
@@ -178,6 +182,8 @@ export class Body{
   p.q.Head=new THREE.Quaternion().setFromAxisAngle(V(1,0,0),nod).multiply(p.q.Head);
   // keep the head level rather than rolled
   {const up=V(0,1,0).applyQuaternion(p.q.Head.clone().multiply(this.rest.Head.clone().invert())),fw=V(0,0,1).applyQuaternion(p.q.Head.clone().multiply(this.rest.Head.clone().invert())),rt=V().crossVectors(up,fw),roll=Math.asin(cl(rt.y,-1,1));p.q.Head.premultiply(new THREE.Quaternion().setFromAxisAngle(fw,-roll*.88))}
+  // the neck stands up out of the shoulders: it may bend forward, hardly ever sideways
+  if(!p.flat){const N0=V().subVectors(this.pos0.Head,this.pos0.Neck).normalize(),d=N0.clone().applyQuaternion(p.q.Neck.clone().multiply(this.rest.Neck.clone().invert())),ch=p.q.Spine2.clone().multiply(this.rest.Spine2.clone().invert()),side=V(1,0,0).applyQuaternion(ch);side.y*=.35;side.normalize();const e=d.clone().addScaledVector(side,-.88*d.dot(side)).normalize();p.q.Neck=new THREE.Quaternion().setFromUnitVectors(d,e).multiply(p.q.Neck)}
   fwd();
   const legs=[['Left',0],['Right',1]],T0=p.tool;
   if(p.feet&&p.fk>0&&!p.flat)this.footing(p,dt);else this.plant=[null,null];
@@ -224,7 +230,7 @@ export class Body{
    const fa=p.q[s+'ForeArm'],rel=this.rest[s+'ForeArm'].clone().invert().multiply(this.rest[s+'Hand']),D=Q1.clone().multiply(fa.clone().multiply(rel).invert()),ax=V().subVectors(this.pos0[s+'Hand'],this.pos0[s+'ForeArm']).normalize().applyQuaternion(fa.clone().multiply(this.rest[s+'ForeArm'].clone().invert())),pr=D.x*ax.x+D.y*ax.y+D.z*ax.z;let tw=2*Math.atan2(pr,D.w);tw=Math.atan2(Math.sin(tw),Math.cos(tw));
    fa.premultiply(new THREE.Quaternion().setFromAxisAngle(ax,tw*.5*w));p.q[s+'Hand']=p.q[s+'Hand'].clone().slerp(Q1,w)}
 
- ik(p,wp,wq,a,m,e,tgt,pole,w,leg){const A=wp[a],la=this.len[a],lb=this.len[m],d=V().subVectors(tgt,A);let D=cl(d.length(),.12,(la+lb)*.999);d.normalize();
+ ik(p,wp,wq,a,m,e,tgt,pole,w,leg){const A=wp[a],la=this.len[a],lb=this.len[m],d=V().subVectors(tgt,A);const far=(la+lb)*.9995,so=leg?.014:.006;let D=Math.max(.12,d.length());if(D>far-so)D=far-so*Math.exp(-(D-far+so)/so);/* eases into a straight limb, so the knee cannot flick */d.normalize();
   const c=cl((la*la+D*D-lb*lb)/(2*la*D),-1,1),pl=pole.clone().addScaledVector(d,-pole.dot(d)).normalize(),M=A.clone().addScaledVector(d,la*c).addScaledVector(pl,la*Math.sqrt(1-c*c)),E=A.clone().addScaledVector(d,D);
   const set=(n,k,dir)=>{const r0=V().subVectors(this.pos0[k],this.pos0[n]).normalize(),now=r0.clone().applyQuaternion(p.q[n].clone().multiply(this.rest[n].clone().invert())),R=new THREE.Quaternion().setFromUnitVectors(now,dir).multiply(p.q[n]);
     // twist so the joint hinge matches the bend plane
