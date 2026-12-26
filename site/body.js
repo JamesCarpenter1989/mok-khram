@@ -128,18 +128,25 @@ export class Body{
  standPose(talk){const p=this.base('idle',this.ping('idle',.8),.75);p.hips.multiplyScalar(.30);const s=this.weight(p,this.dt);const br=Math.sin(this.t*1.45);this.bend(p,.010*br*.6+.012*talk*Math.sin(this.t*1.1),V(1,0,0),['Spine1','Spine2']);this.bend(p,.045*Math.sin(this.t*.31)+.05*talk*Math.sin(this.t*.83),V(0,1,0),['Spine','Spine1','Spine2']);
   p.tool={kind:'',axis:V(0,1,0),R:V(),L:V(),wr:0,wl:0};p.arms=1;p.watch=V(.5*Math.sin(this.t*.21),1.45,4);return p}
 
- pickPose(att){ // coffee picking: hands take turns, reach into the bush, strip a few cherries, drop them in the creel at his waist
-  const T=2.5,c=this.t/T,n=Math.floor(c),u=c-n,p=this.calm(),L=n%2===0,pt=k=>V(Math.sin(k*2.1)*.24+(k%2===0?.14:-.14),1.15+Math.sin(k*1.31+1)*.20,.54+Math.sin(k*.77)*.05),bag=V(L?.06:-.06,1.135,.225);
-  const go=sm(.04,.34,u)*(1-sm(.62,.86,u)),work=sm(.34,.40,u)*(1-sm(.56,.62,u)),tug=Math.sin(u*46)*.012*work,a=pt(n),b=pt(n+1),hold=V(b.x*.45+(L?-.10:.10),Math.max(1.12,b.y-.08),.40),R=1-att;
-  const me=V().lerpVectors(bag,a,go).add(V(0,Math.sin(go*Math.PI)*.05-tug,tug)),ot=V().lerpVectors(hold,pt(n+1),sm(.75,1,u)*.5);
-  p.tool={kind:'pick',axis:V(0,1,0),R:L?ot:me,L:L?me:ot,wr:0,wl:0,rest:.98*R};this.bend(p,(.16+.10*go+(1.02-a.y)*.35)*R,V(1,0,0),['Spine','Spine1','Spine2']);this.bend(p,a.x*-.5*go*R,V(0,1,0),['Spine','Spine1','Spine2']);
-  p.arms=att;p.pick=[L?work:0,L?0:work];p.feet=[V(.14,0,.05),V(-.14,0,-.10)];p.toe=[.2,-.3];p.hips.y-=.012;p.watch=V().lerpVectors(pt(n),pt(n+1),sm(.7,1,u));return p}
+ pickPose(att){ // coffee picking: his left hand holds a branch still, his right strips the cherries beside it and drops them in the basket
+  const T=3.3,c=(this.kt=(this.kt||0)+this.dt*(1-att))/T,n=Math.floor(c),u=c-n,p=this.calm(),R=1-att,N=4,B=k=>V(.15+Math.sin(k*2.1)*.045,1.185+Math.sin(k*1.31+1)*.06,.455+Math.sin(k*.77)*.025);
+  // every fourth handful he moves on to the next branch
+  const g=Math.floor(n/N),mv=n%N===N-1?sm(.52,.98,u):0,branch=V().lerpVectors(B(g),B(g+1),mv);branch.y+=Math.sin(mv*Math.PI)*.045;branch.z-=Math.sin(mv*Math.PI)*.05;
+  const at=k=>V(-.085+Math.sin(k*2.3)*.035,1.165+Math.sin(k*1.7+.6)*.055,.475+Math.sin(k*1.1)*.025),bag=V(-.080,1.125,.305),a=at(n),z=at(n+1);
+  const out=mj((u-.02)/.27),back=mj((u-.60)/.24),go=u<.5?out:1-back,work=sm(.27,.34,u)*(1-sm(.56,.64,u)),drop=sm(.80,.87,u)*(1-sm(.94,1,u)),pull=work*(.5-.5*Math.cos((u-.29)*2*Math.PI/.105)); // three small pulls
+  const me=V().lerpVectors(bag,u<.9?a:z,go);me.y+=Math.sin(go*Math.PI)*.055-pull*.016-drop*.018;me.z-=pull*.014;
+  branch.y-=pull*.005;
+  const D=V().lerpVectors(V(.30,-.80,.52),V(.20,-.05,1),go),PN=V().lerpVectors(V(.25,-.45,-.80),V(.62,-.74,.06),go);
+  p.tool={kind:'pick',axis:V(0,1,0),R:me,L:branch,wr:0,wl:0,rest:R,dR:D,nR:PN,dL:V(-.34,.10,.94),nL:V(-.70,-.70,.10)};
+  this.bend(p,(.13+.045*go)*R,V(1,0,0),['Spine','Spine1','Spine2']);this.bend(p,(.05-.05*go)*R,V(0,1,0),['Spine','Spine1','Spine2']);
+  p.arms=att;p.pick=[.80-.45*Math.sin(mv*Math.PI),Math.max(.30,.52*work+.36*pull,(go>.02&&u>.56?.85:0)*(1-drop))*(1-.7*drop)];p.feet=[V(.13,0,.07),V(-.13,0,-.08)];p.toe=[.2,-.3];p.hips.y-=.012;
+  p.watch=V().lerpVectors(V().lerpVectors(a,branch,.35),V(-.03,1.03,.30),sm(.70,.80,u)*(1-sm(.90,1,u))*.7);return p}
  sleepPose(wake){ // on his back, head turned to the room, one hand on his belly under the blanket
   const q={};for(const n of this.names)q[n]=this.rest[n].clone();const p={q,hips:V(0,0,0),tool:{kind:'',axis:V(0,1,0),R:V(-.02,1.02,.14),L:V(.25,.82,.0),wr:0,wl:0,rest:1},feet:[V(.15,0,-.01),V(-.11,.018,0)],toe:[.5,-.5],flat:1,watch:wake?null:V(-1.5,1.55,1.4)};
   const br=Math.sin(this.t*1.35)*.010;this.bend(p,br,V(1,0,0),['Spine1','Spine2']);return p}
 
  update(dt,st){ // st:{mode,attend,talk,seat,speed,ground(x,z)}
-  this.dt=dt;this.t+=dt;this.asleep=st.mode==='sleep';const k=1-Math.exp(-dt*3.2);this.att=lerp(this.att||0,st.attend,k);this.tk=lerp(this.tk||0,st.talk,1-Math.exp(-dt*5));
+  this.dt=dt;this.t+=dt;this.asleep=st.mode==='sleep';const k=1-Math.exp(-dt*5.5);this.at1=lerp(this.at1??st.attend,st.attend,k);this.att=lerp(this.att||0,this.at1,k);this.tk=lerp(this.tk||0,st.talk,1-Math.exp(-dt*5));
   const make=m=>m==='rake'?this.rakePose(this.att):m==='chop'?this.chopPose(this.att,dt):m==='sit'?this.sitPose(this.tk,st.seat):m==='walk'?this.walkPose(st.speed):m==='farm'?this.pickPose(this.att):m==='sleep'?this.sleepPose(st.wake):this.standPose(this.tk);
   if(st.mode!==this.mode){this.from=this.asleep||this.mode==='sleep'?null:this.last;if(st.mode==='walk'){const s=(this.lean.to>0?0:1);this.ph=this.stride.under[s]}this.fade=0;this.mode=st.mode}
   let p=make(this.mode);
@@ -160,11 +167,14 @@ export class Body{
      const q=p.q[n]?p.q[n]:pq.clone().multiply(o.userData.q0);wq[n]=q;wp[n]=P;for(const c of o.children)if(c.isBone)go(c,q,P)};
    const h=b.Hips;go(h,h.parent.getWorldQuaternion(Q()).premultiply(this.root.getWorldQuaternion(Q()).invert()),V())};
   // head and eyes toward whatever he is attending to
-  if(this.hipTop===0){this.hipTop=.001}fwd();const to=V().copy(p.watch||this.lookAt).lerp(this.lookAt,p.flat?(st.wake?1:0):cl(st.attend*1.15)*(p.step?.8:1));this.lk=this.lk?this.lk.lerp(to,1-Math.exp(-dt*5)):to.clone();
+  if(this.hipTop===0){this.hipTop=.001}fwd();const to=V().copy(p.watch||this.lookAt).lerp(this.lookAt,p.flat?(st.wake?1:0):cl(st.attend*1.15)*(p.step?.8:1));{ // his gaze travels at a natural pace: it starts gently, whatever the distance to what he looked at before
+   const o=V(0,1.52,.04),d1=V().subVectors(to,o);if(!this.lk)this.lk=to.clone();const d0=V().subVectors(this.lk,o),l0=Math.max(.05,d0.length()),l1=Math.max(.05,d1.length());d0.divideScalar(l0);d1.divideScalar(l1);const an=d0.angleTo(d1);
+   this.gs=(this.gs||0)+(Math.min(an*5,3.4)-(this.gs||0))*(1-Math.exp(-dt*8));if(an>1e-4){const x=V().crossVectors(d0,d1);if(x.lengthSq()<1e-9)x.set(0,1,0);d0.applyAxisAngle(x.normalize(),Math.min(an,this.gs*dt))}
+   this.lk.copy(o).addScaledVector(d0,l0+(l1-l0)*(1-Math.exp(-dt*5)))}
   this.gz=(this.gz??4)-dt;if(this.gz<0){this.gl=this.gl?0:1;this.gz=this.gl?.7+Math.random()*.9:3.5+Math.random()*4.5;this.gd=V((Math.random()<.5?-1:1)*(.5+Math.random()*.5),-.15-Math.random()*.35,0)}this.go=(this.go||V()).lerp(this.gl&&!p.flat?this.gd:V(),1-Math.exp(-dt*6));
-  const hd=wp.Head.clone(),cur=V(0,0,1).applyQuaternion(wq.Head.clone().multiply(this.rest.Head.clone().invert())),want=V().subVectors(this.lk,hd.add(V(0,.08,0))).normalize();want.addScaledVector(this.go,.22*cl(st.attend+(p.step?0:.6))).normalize();
+  const hd=wp.Head.clone(),cur=V(0,0,1).applyQuaternion(wq.Head.clone().multiply(this.rest.Head.clone().invert())),want=V().subVectors(this.lk,hd.add(V(0,.08,0))).normalize();want.addScaledVector(this.go,.22*cl(this.att+(p.step?0:.6))).normalize();
   const nod=Math.sin(this.t*5.2)*.035*(st.nod||0)+Math.sin(this.t*2.3)*.02*this.tk;
-  const ang=Math.min(1.05,cur.angleTo(want)),ax=V().crossVectors(cur,want);if(ax.lengthSq()>1e-6){ax.normalize();const f=.82;for(const[n,w]of[['Spine2',.12],['Neck',.45],['Head',1]]){const r=new THREE.Quaternion().setFromAxisAngle(ax,ang*f*w);p.q[n]=r.multiply(p.q[n].clone())}}
+  const ang=Math.min(1.15,cur.angleTo(want)),ax=V().crossVectors(cur,want);if(ax.lengthSq()>1e-6){ax.normalize();const f=.90;for(const[n,w]of[['Spine2',.12],['Neck',.45],['Head',1]]){const r=new THREE.Quaternion().setFromAxisAngle(ax,ang*f*w);p.q[n]=r.multiply(p.q[n].clone())}}
   p.q.Head=new THREE.Quaternion().setFromAxisAngle(V(1,0,0),nod).multiply(p.q.Head);
   // keep the head level rather than rolled
   {const up=V(0,1,0).applyQuaternion(p.q.Head.clone().multiply(this.rest.Head.clone().invert())),fw=V(0,0,1).applyQuaternion(p.q.Head.clone().multiply(this.rest.Head.clone().invert())),rt=V().crossVectors(up,fw),roll=Math.asin(cl(rt.y,-1,1));p.q.Head.premultiply(new THREE.Quaternion().setFromAxisAngle(fw,-roll*.88))}
@@ -183,7 +193,7 @@ export class Body{
     const wrist=pt.clone().addScaledVector(hd,-h.L*.92).addScaledVector(pn,-.028);const out=V((s==='Left'?1:-1)*.75,-.75,-.35);
     this.ik(p,wp,wq,s+'Arm',s+'ForeArm',s+'Hand',wrist,out,w,0);p.q[s+'Hand']=p.q[s+'Hand'].clone().slerp(R,w)};
   if(T.kind&&T.kind!=='pick'){grip('Right',T.R,T.axis,T.wr,T.kind==='axe'?1:1);if(T.wp>0)grip('Left',T.pickL,V(0,1,0),T.wp,1);else grip('Left',T.L,T.axis,T.wl,1)}
-  if(T.kind==='pick'){for(const[s,pt,i]of[['Left',T.L,0],['Right',T.R,1]]){const k=s==='Left'?1:-1;this.ik(p,wp,wq,s+'Arm',s+'ForeArm',s+'Hand',pt,V(k*.8,-.7,-.2),T.rest,0)}}
+  if(T.kind==='pick'){for(const[s,pt,i]of[['Left',T.L,0],['Right',T.R,1]]){const k=s==='Left'?1:-1;const pn=V().copy(s==='Left'?T.nL:T.nR),dr=V().copy(s==='Left'?T.dL:T.dR).normalize();if(T.rest>.002){this.ik(p,wp,wq,s+'Arm',s+'ForeArm',s+'Hand',pt.clone().addScaledVector(dr,-this.hand[s].L*.95),V(k*.42,-1,-.30),T.rest,0);pn.addScaledVector(dr,-pn.dot(dr)).normalize();this.orient(p,s,dr,pn,T.rest)}}}
   else if(T.rest>0&&p.flat){for(const[s,pt]of[['Left',T.L],['Right',T.R]])this.ik(p,wp,wq,s+'Arm',s+'ForeArm',s+'Hand',pt,V(s==='Left'?.9:-.9,-.2,-.3),T.rest*.9,0)}
   // write local rotations
   fwd();const inv=Q();for(const n in p.q){const o=b[n];if(!o)continue;const par=o.parent,pq=wq[par.name]||par.getWorldQuaternion(Q()).premultiply(this.root.getWorldQuaternion(Q()).invert());o.quaternion.copy(inv.copy(pq).invert().multiply(p.q[n]))}
@@ -208,9 +218,11 @@ export class Body{
    if(p.lap){const e=1-act,u=wp[s+'UpLeg'],l=wp[s+'Leg'],q=V().lerpVectors(u,l,k>0?.60:.66).add(V(-k*.012,.098,0)),f=V().subVectors(l,u).normalize();tgt.lerp(q,e);d.lerp(f.clone().add(V(-k*.35,-.12,0)),e);n.lerp(V(-k*.10,-1,0),e);pole.lerp(V(k*.75,-.25,-.55),e)}
    d.normalize();n.addScaledVector(d,-n.dot(d)).normalize();
    this.ik(p,wp,wq,s+'Arm',s+'ForeArm',s+'Hand',tgt,pole,w,0);
+   this.orient(p,s,d,n,w)}}
+ orient(p,s,d,n,w){const k=s==='Left'?1:-1;
    const H=this.hand[s],ac=k>0?V().crossVectors(n,d):V().crossVectors(d,n),B=(x,y)=>new THREE.Matrix4().makeBasis(x,y,V().crossVectors(x,y)),Q1=new THREE.Quaternion().setFromRotationMatrix(B(d,ac).multiply(B(H.dir,H.across).transpose()));
    const fa=p.q[s+'ForeArm'],rel=this.rest[s+'ForeArm'].clone().invert().multiply(this.rest[s+'Hand']),D=Q1.clone().multiply(fa.clone().multiply(rel).invert()),ax=V().subVectors(this.pos0[s+'Hand'],this.pos0[s+'ForeArm']).normalize().applyQuaternion(fa.clone().multiply(this.rest[s+'ForeArm'].clone().invert())),pr=D.x*ax.x+D.y*ax.y+D.z*ax.z;let tw=2*Math.atan2(pr,D.w);tw=Math.atan2(Math.sin(tw),Math.cos(tw));
-   fa.premultiply(new THREE.Quaternion().setFromAxisAngle(ax,tw*.5*w));p.q[s+'Hand']=p.q[s+'Hand'].clone().slerp(Q1,w)}}
+   fa.premultiply(new THREE.Quaternion().setFromAxisAngle(ax,tw*.5*w));p.q[s+'Hand']=p.q[s+'Hand'].clone().slerp(Q1,w)}
 
  ik(p,wp,wq,a,m,e,tgt,pole,w,leg){const A=wp[a],la=this.len[a],lb=this.len[m],d=V().subVectors(tgt,A);let D=cl(d.length(),.12,(la+lb)*.999);d.normalize();
   const c=cl((la*la+D*D-lb*lb)/(2*la*D),-1,1),pl=pole.clone().addScaledVector(d,-pole.dot(d)).normalize(),M=A.clone().addScaledVector(d,la*c).addScaledVector(pl,la*Math.sqrt(1-c*c)),E=A.clone().addScaledVector(d,D);
@@ -220,19 +232,19 @@ export class Body{
     p.q[n]=p.q[n].clone().slerp(R,w)};
   set(a,m,V().subVectors(M,A).normalize());set(m,e,V().subVectors(E,M).normalize())}
 
- fingers(T,p){for(const s of['Left','Right']){const h=this.hand[s],w0=p.pick?p.pick[s==='Left'?0:1]*.8:s==='Right'?T.wr:Math.max(T.wl||0,T.wp||0),w=(this.fw=this.fw||{})[s]=lerp(this.fw[s]??w0,w0,1-Math.exp(-this.dt*14)),k=s==='Left'?1:-1;const ax=h.across;
+ fingers(T,p){for(const s of['Left','Right']){const h=this.hand[s],w0=p.pick?p.pick[s==='Left'?0:1]*.72:s==='Right'?T.wr:Math.max(T.wl||0,T.wp||0),w=(this.fw=this.fw||{})[s]=lerp(this.fw[s]??w0,w0,1-Math.exp(-this.dt*14)),k=s==='Left'?1:-1;const ax=h.across;
    for(const f of FIN)for(let i=1;i<4;i++){const o=this.b[s+'Hand'+f+i];if(!o)continue;const thumb=f==='Thumb',i0=FIN.indexOf(f),relax=((.14+.05*i0)*(i===1?1:1.25)+.03*Math.sin(this.t*.7+i0))*lerp(1,this.hands[s].c,p.armk||0),grip=T.wp>0&&s==='Left'?[.45,.5,.35][i-1]:[1.05,1.15,.75][i-1];let a=lerp(relax,grip,w||0);if(thumb)a=lerp(.08,[.25,.45,.5][i-1],w||0);
      // rotate about the knuckle line, expressed in the finger's own rest frame
      const l=ax.clone().applyQuaternion(this.rest[s+'Hand']).applyQuaternion(this.rest[o.name].clone().invert());const q=new THREE.Quaternion().setFromAxisAngle(l.normalize(),-a*k*(thumb?.6:1));if(thumb&&i===1){const c=V().crossVectors(h.across,h.dir).applyQuaternion(this.rest[s+'Hand']).applyQuaternion(this.rest[o.name].clone().invert()).normalize();q.premultiply(new THREE.Quaternion().setFromAxisAngle(c,.36*(1-(w||0))))}o.quaternion.copy(o.userData.q0).multiply(q)}}}
 
  face(dt,st,wq,wp){ // blink, eye aim, lip movement, small expressions
-  this.blink-=dt;if(this.blink<-.16)this.blink=1.6+Math.random()*3.6;this.lid=lerp(this.lid||0,this.asleep?(st.wake?.42:1):0,1-Math.exp(-dt*(this.asleep?2.2:8)));const bl=Math.max(this.lid,this.blink<0?Math.sin(cl(-this.blink/.16)*Math.PI):0);
+  this.blink-=dt;if(this.blink<-.16)this.blink=1.6+Math.random()*3.6;this.lid=lerp(this.lid||0,this.asleep?(st.wake?.42:1):0,1-Math.exp(-dt*(this.asleep?2.2:8)));const bl=Math.max(this.lid,this.asleep?0:.13+.03*Math.sin(this.t*.19),this.blink<0?Math.sin(cl(-this.blink/.16)*Math.PI):0);
   const sp=st.voice?1:0;this.syl=(this.syl||0)-dt;if(this.syl<0){this.syl=.09+Math.random()*.11;const lv=st.level>=0?st.level:-1;this.vt=sp?[lv>=0?lv*.75:Math.random()<.16?.03:.18+Math.random()*.42,Math.random(),Math.random()]:[0,0,0]}if(sp&&st.level>=0)this.vt[0]=st.level*.75;
-  this.v=this.v||[0,0,0];for(let i=0;i<3;i++)this.v[i]=lerp(this.v[i],this.vt[i]*sp,1-Math.exp(-dt*19));const[j,ro,wi]=this.v;const smile=lerp(this.sm||0,st.smile||0,1-Math.exp(-dt*3));this.sm=smile;
+  this.v=this.v||[0,0,0];for(let i=0;i<3;i++)this.v[i]=lerp(this.v[i],this.vt[i]*sp,1-Math.exp(-dt*19));const[j,ro,wi]=this.v;const smile=lerp(this.sm||0,Math.max(st.smile||0,this.asleep?0:.20+.10*Math.sin(this.t*.23)),1-Math.exp(-dt*3));this.sm=smile;
   const effort=this.mode==='chop'&&this.ct>3.5&&this.ct<4.7?sm(3.6,4.1,this.ct)*(1-sm(4.42,4.7,this.ct))*.7:0;
-  const m={jawOpen:j*.62+effort*.06,mouthFunnel:ro*j*.55,mouthPucker:ro*(1-wi)*j*.4,mouthLowerDown_L:j*.35,mouthLowerDown_R:j*.35,mouthUpperUp_L:j*.16,mouthUpperUp_R:j*.16,mouthStretch_L:wi*j*.25,mouthStretch_R:wi*j*.25,mouthSmile_L:smile*.42*(1-j*.4),mouthSmile_R:smile*.40*(1-j*.4),cheekSquint_L:smile*.35,cheekSquint_R:smile*.35,eyeSquint_L:smile*.22+effort*.6,eyeSquint_R:smile*.22+effort*.6,browInnerUp:Math.max(0,Math.sin(this.t*.8+j*2))*.18*this.tk,browOuterUp_L:.12*this.tk*wi,browOuterUp_R:.12*this.tk*wi,browDown_L:effort*.5,browDown_R:effort*.5,mouthPress_L:effort*.5,mouthPress_R:effort*.5,eyeBlink_L:bl,eyeBlink_R:bl};
+  const m={jawOpen:j*.62+effort*.06,mouthFunnel:ro*j*.55,mouthPucker:ro*(1-wi)*j*.4,mouthLowerDown_L:j*.35,mouthLowerDown_R:j*.35,mouthUpperUp_L:j*.16,mouthUpperUp_R:j*.16,mouthStretch_L:wi*j*.25,mouthStretch_R:wi*j*.25,mouthSmile_L:smile*.42*(1-j*.4),mouthSmile_R:smile*.40*(1-j*.4),cheekSquint_L:smile*.35,cheekSquint_R:smile*.35,eyeSquint_L:.16+smile*.30+effort*.5,eyeSquint_R:.16+smile*.30+effort*.5,browInnerUp:Math.max(0,Math.sin(this.t*.8+j*2))*.18*this.tk,browOuterUp_L:.12*this.tk*wi,browOuterUp_R:.12*this.tk*wi,browDown_L:.10+effort*.5,browDown_R:.10+effort*.5,mouthPress_L:effort*.5,mouthPress_R:effort*.5,eyeBlink_L:bl,eyeBlink_R:bl};
   for(const o of this.morphs)for(const k in m){let i=o.morphTargetDictionary[k];if(i===undefined)i=o.morphTargetDictionary[k.replace('_L','Left').replace('_R','Right')];if(i!==undefined)o.morphTargetInfluences[i]=m[k]}
-  const H=wq.Head.clone().multiply(this.rest.Head.clone().invert());for(const n of['EyeL','EyeR']){const o=this.b[n];if(!o)continue;const d=V().subVectors(this.lk,wp[n]).normalize().applyQuaternion(H.clone().invert());const y=cl(Math.atan2(d.x,d.z),-.5,.5)+Math.sin(this.t*.63)*Math.sin(this.t*1.9)*.02,x=cl(-Math.asin(cl(d.y,-1,1)),-.35,.35);const sd=n==='EyeL'?1:-1,r=new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y+sd*this.eyeOut,0,'YXZ'));o.position.copy(o.userData.p0);o.position.x+=sd*this.eyeGap;
+  const H=wq.Head.clone().multiply(this.rest.Head.clone().invert());for(const n of['EyeL','EyeR']){const o=this.b[n];if(!o)continue;const d=V().subVectors(this.lk,wp[n]).normalize().applyQuaternion(H.clone().invert());const y=cl(Math.atan2(d.x,d.z),-.34,.34)+Math.sin(this.t*.63)*Math.sin(this.t*1.9)*.02,x=cl(-Math.asin(cl(d.y,-1,1)),-.35,.35);const sd=n==='EyeL'?1:-1,r=new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y+sd*this.eyeOut,0,'YXZ'));o.position.copy(o.userData.p0);o.position.x+=sd*this.eyeGap;
     const e=this.rest[n],pr=this.rest[o.parent.name];o.quaternion.copy(pr.clone().invert().multiply(r).multiply(e))}}
 }
 
