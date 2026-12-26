@@ -40,11 +40,13 @@ THREE.ShaderChunk.fog_fragment=`#ifdef USE_FOG
  rep('lights_fragment_begin','getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n#ifdef OWN\ndirectLight.color*=UNROLLED_LOOP_INDEX==0?own.x:own.y;\n#endif\n');
  rep('lights_fragment_maps','iblIrradiance += getIBLIrradiance( geometryNormal );','')}
 export async function start(canvas,onLoad){let world_pace=()=>{};
- const r=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});r.setPixelRatio(Math.min(devicePixelRatio||1,2.5));r.toneMapping=THREE.AgXToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;
- const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(44,1,.2,900);cam.rotation.order='YXZ';let slow=0,seen=0;const top=Math.min(devicePixelRatio||1,2.5);world_pace=ms=>{if(ms>100)return;seen++;slow+=(ms-slow)*.04;if(seen<90)return;const q=r.getPixelRatio();if(slow>19.5&&q>1.25){r.setPixelRatio(Math.max(1.25,q-.25));vw=0;seen=0}else if(slow<9.5&&q<top&&seen>600){r.setPixelRatio(Math.min(top,q+.25));vw=0;seen=0}};const tl=new THREE.TextureLoader();
+ const r=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});const most=Math.min(devicePixelRatio||1,+(globalThis.LITE||2.5));r.setPixelRatio(most);r.toneMapping=THREE.AgXToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;
+ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(44,1,.2,900);cam.rotation.order='YXZ';let slow=0,seen=0;const top=most;world_pace=ms=>{if(ms>100)return;seen++;slow+=(ms-slow)*.04;if(seen<90)return;const q=r.getPixelRatio();if(slow>19.5&&q>1.25){r.setPixelRatio(Math.max(1.25,q-.25));vw=0;seen=0}else if(slow<9.5&&q<top&&seen>600){r.setPixelRatio(Math.min(top,q+.25));vw=0;seen=0}};const tl=new THREE.TextureLoader();
  scene.fog=new THREE.FogExp2('#fff',0);
  let done=0,total=1;const note=()=>onLoad(++done/total);
- const js=async u=>{const j=await(await fetch('assets/'+u)).json();note();return j},tex=async(u,near,keep)=>{const b=await(await fetch('assets/'+u)).blob(),o={imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'};let i=await createImageBitmap(b,o);
+ // a download that stalls is dropped and asked for again, never waited on for ever
+ const get=async(u,how)=>{for(let k=0;;k++){const c=new AbortController(),t=setTimeout(()=>c.abort(),[7e3,12e3,25e3][k]);try{const a=await fetch('assets/'+u,{signal:c.signal});if(!a.ok)throw Error(a.status+' '+u);return await a[how]()}catch(e){if(k>1)throw Error('could not fetch '+u+' ('+(e.name==='AbortError'?'too slow':e.message)+')');await new Promise(q=>setTimeout(q,400*(k+1)))}finally{clearTimeout(t)}}};
+ const js=async u=>{const j=await get(u,'json');note();return j},tex=async(u,near,keep)=>{const b=await get(u,'blob'),o={imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'};let i=await createImageBitmap(b,o);
   if(i.width>big){const k=Math.ceil(i.width/big),w=i.width/k|0,h=i.height/k|0;i.close();i=await createImageBitmap(b,{...o,resizeWidth:w,resizeHeight:h,resizeQuality:near?'pixelated':'medium'})}
   const q=new THREE.Texture(i);q.flipY=false;q.colorSpace=THREE.NoColorSpace;q.generateMipmaps=false;q.minFilter=q.magFilter=near?THREE.NearestFilter:THREE.LinearFilter;q.needsUpdate=true;if(!near)await calm(()=>{r.initTexture(q);keep||letGo(q)});note();return q};
  // once a picture is on the graphics chip its copy in ordinary memory is not needed any more
@@ -67,7 +69,7 @@ export async function start(canvas,onLoad){let world_pace=()=>{};
   o.lamp=im;o.tiles=[];for(let i=0;i<T.length;i++)o.tiles.push({u0:T[i].u0,u1:T[i].u1,sky:sk[i],depth:await calm(()=>depthRT(dp[i]))});
   // small copies so the live figures know whether they stand in sun or shade
   const small=async(img,w,flip)=>{const c=document.createElement('canvas');c.width=w;c.height=Math.round(w*img.height/img.width);const g=c.getContext('2d',{willReadFrequently:true});if(flip){g.translate(0,c.height);g.scale(1,-1)}g.drawImage(img,0,0,c.width,c.height);return g.getImageData(0,0,c.width,c.height)};
-  o.probe=lazy?await Promise.all(m.probe.map(async p=>{const q=await tl.loadAsync('assets/'+n+'/'+p);return small(q.image,q.image.width)})):await Promise.all(o.suns.map(q=>small(q.image,360,1)));
+  o.probe=lazy?await Promise.all(m.probe.map(async p=>{const q=await createImageBitmap(await get(n+'/'+p,'blob'));return small(q,q.width)})):await Promise.all(o.suns.map(q=>small(q.image,360,1)));
   if(lazy)(async()=>{for(let i=0;i<m.packs.length;i++)await fetch('assets/'+n+'/'+m.packs[i]).then(q=>q.blob()).catch(()=>{})})();
   return views[n]=o}
 
@@ -207,7 +209,10 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
   // round the corners so he walks in curves
   const raw=[f,...pts,b.p].map(p=>V(p[0],0,p[1])),c=new THREE.CatmullRomCurve3(raw,false,'centripetal'),L=c.getLength();route={c,L,s:0};heading=man.rotation.y;st.to=k;st.mode='walk';{const v=PLACE[k].view;world.scaleBack();if(world.view!==v){world.view=v;world.onEvent('view')}}world.onEvent('walk');return true};
  world.cut=k=>{world.task=k;world.snap=1;world.scale=world.zoomTo=1;cut(k)};
- world.pace=ms=>world_pace(ms);world.preload=n=>loadView(n); world.setView=async(n,then)=>{const dark=VIEWS[n]?.pano!==cur?.n;if(dark)rush++;let v;try{v=await loadView(n);if(v.lazy)await Promise.all(packAt(v,sunHour()).map(v.need))}finally{if(dark)rush--}const same=v===cur;then?.();world.view=n;world.user=0;glide=null;if(!same){world.snap=1;apply(v)}return v};
+ world.pace=ms=>world_pace(ms);world.preload=n=>loadView(n);
+ // everything a place needs, fetched while you still see where you are
+ world.ready=async n=>{const v=await loadView(n);if(v.lazy){const k=packAt(v,sunHour());await Promise.all(k.map(v.need));if(k.some(i=>!v.suns[i]))throw Error('sunlight for '+n+' did not load')}};
+ world.setView=async(n,then)=>{const dark=VIEWS[n]?.pano!==cur?.n;if(dark)rush++;let v;try{v=await loadView(n);if(v.lazy)await Promise.all(packAt(v,sunHour()).map(v.need))}finally{if(dark)rush--}const same=v===cur;then?.();world.view=n;world.user=0;glide=null;if(!same){world.snap=1;apply(v)}return v};
  world.shared=samePlace;
  // which way the village camera is turned: 0 the yard, 1 the shop
  const shopWay=()=>{if(cur?.n!=='village')return 0;const a=Math.atan2(PLACE.shop.p[0]-cur.eye.x,cur.eye.z-PLACE.shop.p[1]),d=Math.abs(Math.atan2(Math.sin(-world.yaw-a),Math.cos(-world.yaw-a)));return 1-sm(.45,1.15,d)};
@@ -347,7 +352,9 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
   if(world.dbg){const[q,l,f]=world.dbg;cam.position.copy(man.localToWorld(V(...q)));cam.up.set(0,1,0);cam.lookAt(man.localToWorld(V(...l)));cam.fov=f;cam.updateProjectionMatrix();cam.updateMatrixWorld()}
   {const tx=cur.tiles[0],d=tx.sky.image.width/((tx.u1-tx.u0)*2*cur.lonr/R),px=vh*r.getPixelRatio()/(2*Math.tan(cf*R/2)/R),q=d/px,n=sharp(dt,px,d);U.ss.value=q>3.2?2:q>1.6||n>1.35?1:0}
   U.iv.value.copy(cam.projectionMatrixInverse).premultiply(cam.matrixWorld);const m=cam.projectionMatrix.elements;U.pj.value.set(m[10],m[14]);cam.getWorldDirection(U.fw.value);
-  shadows();if(world.dbg)bg.visible=false;FX.render(scene,cam,T,world.dbg||E.inside?0:Math.min(1,E.sc[0]*.3)*(1-.6*cs));world.snapL=0;if(world.askTop){world.askTop=0;const gl=r.getContext(),W2=gl.drawingBufferWidth,H2=gl.drawingBufferHeight,bx=world.topBuf||(world.topBuf=new Uint8Array(32*4)),t=[0,0,0];r.setRenderTarget(null);for(const f of[.05,.10,.72,.80,.88,.94]){gl.readPixels(W2*f|0,H2-Math.round(H2*.026),32,1,gl.RGBA,gl.UNSIGNED_BYTE,bx);for(let i=0;i<128;i+=4)for(let c=0;c<3;c++)t[c]+=bx[i+c]/192}world.top=t}};
+  shadows();if(world.dbg)bg.visible=false;FX.render(scene,cam,T,world.dbg||E.inside?0:Math.min(1,E.sc[0]*.3)*(1-.6*cs));world.snapL=0;if(world.askTop){world.askTop=0;const gl=r.getContext(),W2=gl.drawingBufferWidth,H2=gl.drawingBufferHeight,bx=world.topBuf||(world.topBuf=new Uint8Array(32*4)),t=[0,0,0];r.setRenderTarget(null);for(const f of[.05,.10,.72,.80,.88,.94]){gl.readPixels(W2*f|0,H2-Math.round(H2*.026),32,1,gl.RGBA,gl.UNSIGNED_BYTE,bx);for(let i=0;i<128;i+=4)for(let c=0;c<3;c++)t[c]+=bx[i+c]/192}world.top=t;
+  // a true picture is never pure black all over (the film lifts it): if it is, something has broken
+  let any=FX.k<.3;for(let i=0;i<9&&!any;i++){gl.readPixels(W2*(.15+.35*(i%3))|0,H2*(.2+.3*(i/3|0))|0,16,1,gl.RGBA,gl.UNSIGNED_BYTE,bx);for(let j=0;j<64;j+=4)if(bx[j]||bx[j+1]||bx[j+2])any=true}world.dead=any?0:(world.dead||0)+1;if(!Number.isFinite(r.toneMappingExposure))r.toneMappingExposure=1}};
  const split=()=>{const p=root.localToWorld(V(0,.42,.86)),y=man.rotation.y;for(const s of[0,1]){const o=mk(s*Math.PI,Math.PI);o.visible=true;o.position.copy(p);o.rotation.y=y;const d=V(s?-1:1,0,.12).applyAxisAngle(V(0,1,0),y);halves.push({o,v:d.clone().multiplyScalar(1.15+Math.random()*.5).add(V(0,1.3+Math.random()*.5,0)),ax:V(0,1,0).cross(d).normalize(),w:5+Math.random()*3,age:0})}};
  world.cur=()=>cur;world.r=r;world.cam=cam;world.body=()=>body;world.garments=()=>garments;world.U=U;world.E=()=>E;world.animals=animals;world.man=man;world.snapL=1;
  return world}
