@@ -35,13 +35,20 @@ THREE.ShaderChunk.fog_fragment=`#ifdef USE_FOG
 #endif`;
 // extra per-surface light controls: baked self-shading (VAO), and how much sun and sky reach this very object (OWN)
 {const C=THREE.ShaderChunk,rep=(k,a,b)=>{if(!C[k].includes(a))console.warn('chunk',k);C[k]=C[k].replace(a,b)};
- C.uv_pars_vertex+='\n#ifdef VAO\nattribute float aoV;varying float vAO;\n#endif\n';C.uv_pars_fragment+='\n#ifdef VAO\nvarying float vAO;\n#endif\n#ifdef OWN\nuniform vec2 own;\n#endif\n';C.begin_vertex+='\n#ifdef VAO\nvAO=aoV;\n#endif\n';
+ C.uv_pars_vertex+='\n#ifdef VAO\nattribute float aoV;varying float vAO;\n#endif\n';C.uv_pars_fragment+='\n#ifdef VAO\nvarying float vAO;\n#endif\n#ifdef OWN\nuniform vec3 own;\n#endif\n';C.begin_vertex+='\n#ifdef VAO\nvAO=aoV;\n#endif\n';
  C.aomap_fragment+='\n#ifdef VAO\n{float a=clamp(vAO*1.12,0.,1.);vec3 ac=pow(vec3(a),vec3(.82,1.,1.08));reflectedLight.indirectDiffuse*=ac;reflectedLight.indirectSpecular*=a*a;reflectedLight.directDiffuse*=mix(1.,a,.28);}\n#endif\n#ifdef OWN\nreflectedLight.indirectDiffuse*=own.y;reflectedLight.indirectSpecular*=own.y;\n#endif\n';
+ // the charcoal (the lights after the three lamps) can reach each figure more or less strongly
+ rep('lights_fragment_begin','getPointLightInfo( pointLight, geometryPosition, directLight );','getPointLightInfo( pointLight, geometryPosition, directLight );\n#ifdef OWN\nif(UNROLLED_LOOP_INDEX>=3)directLight.color*=own.z;\n#endif\n');
  rep('lights_fragment_begin','getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );\n#ifdef OWN\ndirectLight.color*=UNROLLED_LOOP_INDEX==0?own.x:own.y;\n#endif\n');
  rep('lights_fragment_maps','iblIrradiance += getIBLIrradiance( geometryNormal );','')}
 export async function start(canvas,onLoad){let world_pace=()=>{};
- const r=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});const most=Math.min(devicePixelRatio||1,+(globalThis.LITE||2.5));r.setPixelRatio(most);r.toneMapping=THREE.AgXToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;
- const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(44,1,.2,900);cam.rotation.order='YXZ';let slow=0,seen=0;const top=most;world_pace=ms=>{if(ms>100)return;seen++;slow+=(ms-slow)*.04;if(seen<90)return;const q=r.getPixelRatio();if(slow>19.5&&q>1.25){r.setPixelRatio(Math.max(1.25,q-.25));vw=0;seen=0}else if(slow<9.5&&q<top&&seen>600){r.setPixelRatio(Math.min(top,q+.25));vw=0;seen=0}};const tl=new THREE.TextureLoader();
+ const r=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});const most=Math.min(devicePixelRatio||1,+(globalThis.LITE||3));r.setPixelRatio(most);r.toneMapping=THREE.AgXToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;
+ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(44,1,.2,900);cam.rotation.order='YXZ';const top=most;const low=Math.max(1.75,top*.6);let sum=0,num=0,block=0,next=0,wait_=15e3,trial=null;const res=q=>{r.setPixelRatio(q);vw=0};
+ // Resolution is only given up when that truly makes it smoother. A phone saving battery may simply cap the frame rate, and then a softer picture gains nothing
+ world_pace=(ms,at=performance.now())=>{if(ms>100)return;sum+=ms;if(++num<50)return;const a=sum/num,q=r.getPixelRatio();sum=num=0;if(!next)next=at+wait_;
+  if(trial){if(trial.settle-->0)return;const t=trial;trial=null;if(t.to<t.from){if(a>t.was*.88){res(t.from);block=at+3e5}}else if(a>19.5&&a>t.was*1.12){res(t.from);wait_=Math.min(3e5,wait_*2.5)}next=at+wait_;return}
+  if(a>19.5&&q>low+.01&&at>block){const to=low;trial={from:q,to,was:a,settle:1};res(to)}
+  else if(q<top-.01&&at>next&&a<19.5){const to=Math.min(top,q+.5);trial={from:q,to,was:a,settle:1};res(to)}};const tl=new THREE.TextureLoader();
  scene.fog=new THREE.FogExp2('#fff',0);
  let done=0,total=1;const note=()=>onLoad(++done/total);
  // a download that stalls is dropped and asked for again, never waited on for ever
@@ -145,7 +152,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
 
  total+=6;const V0=await js('ground.json'),F0=await js('ground_farm.json'),clips=await js('clips.json'),LB=await js('light.json');const Hv=grid(V0.x0!==undefined?V0:{x0:-9,y0:-3.4,d:.25,h:V0.h}),Hf=grid(F0),H=(x,z)=>world.area==='farm'?Hf(x,z):world.area==='room'?0:Hv(x,z);
  const ownOf=(m,u)=>{for(const q of[].concat(m)){if(!q.isMeshStandardMaterial||q.defines?.OWN!==undefined)continue;const k0=q.customProgramCacheKey(),pr=q.onBeforeCompile;q.defines={...q.defines,OWN:''};q.onBeforeCompile=(s,r)=>{pr?.call(q,s,r);s.uniforms.own=u};q.customProgramCacheKey=()=>'own'+k0}};
- const LS={v:new THREE.Vector2(1,1)},lengLight={value:LS.v},propLight={value:new THREE.Vector2(1,1)},washLight={value:new THREE.Vector2(1,1)};
+ const LS={v:new THREE.Vector3(1,1,1)},lengLight={value:LS.v},propLight={value:new THREE.Vector3(1,1,1)},washLight={value:new THREE.Vector3(1,1,1)};
  const world={task:'rake',view:'house',area:'village',look:{road:-.12,sun:1,sky:1.08,haze:.45,blue:.6,con:1.16,sat:1.06,ex:.93,bloom:.45,key:.42,fill:.92,env:.3,eve:1},user:0,yaw:0,pitch:0,zoom:0,events:[],onEvent:()=>{},hour:null,place:PLACE,views};
  const gust=(x,y,z,t,o)=>{const g=(.45+.9*sm(.1,.8,.5+.5*Math.sin(x*.32-t*.62+Math.sin(z*.4+t*.21)*1.3))*(.6+.4*Math.sin(t*.37)))*U.wind.value*(world.area==='room'?.05:1);o[0]=(1.5+.5*Math.sin(t*2.1+x*2.4+z))*g;o[1]=.25*Math.sin(t*1.7+x*3)*g;o[2]=(.75*Math.sin(t*1.13+x*1.1)+.35*Math.sin(t*3.3+z*2+y*3))*g};
 
@@ -218,7 +225,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
  const shopWay=()=>{if(cur?.n!=='village')return 0;const a=Math.atan2(PLACE.shop.p[0]-cur.eye.x,cur.eye.z-PLACE.shop.p[1]),d=Math.abs(Math.atan2(Math.sin(-world.yaw-a),Math.cos(-world.yaw-a)));return 1-sm(.45,1.15,d)};
  world.attend=v=>st.attend=v;world.speaking=v=>{st.voice=v;st.talk=v?1:0};world.listen=v=>st.nod=v?1:0;world.st=st;world.wake=0;
  // the sharper picture for the spot he is at: fetched when he heads there, shown only when we stand near enough to see the difference
- const near_={on:null,t:null,z:null,busy:0};const sharp=(dt,pxd,own)=>{const want=(cur.insets||[]).find(q=>q.tasks.includes(world.task)&&(route||VIEWS[PLACE[world.task].view].pano===cur.n))||null,N=near_;
+ const near_={on:null,t:null,z:null,busy:0};const sharp=(dt,pxd,own)=>{const at=route||PLACE[world.task].view===world.view?world.task:({street:'shop',house:'sit',farm:'farm'})[world.view],want=(cur.insets||[]).find(q=>q.tasks.includes(at))||null,N=near_;
   if(N.on&&N.on!==want){U.inA.value=Math.max(0,U.inA.value-dt*3);if(!U.inA.value||N.v!==cur){U.inA.value=U.inD.value=0;U.inS.value=U.inZ.value=blank;N.t.dispose();N.z?.rt.dispose();N.on=N.t=N.z=null}}
   else if(!N.on&&want&&!N.busy){N.busy=1;const v=cur;Promise.all([tex(v.n+'/'+want.sky),want.depth?tex(v.n+'/'+want.depth,1).then(q=>calm(()=>depthRT(q,1))):null]).then(([t,z])=>{Object.assign(N,{on:want,v,t,z});U.inS.value=t;U.inR.value.set(want.u0,want.v0,1/(want.u1-want.u0),1/(want.v1-want.v0));if(z){U.inZ.value=z.texture;U.inQ.value.set(z.width,z.height,0,0)}}).catch(e=>console.warn('sharp',e)).finally(()=>setTimeout(()=>{N.busy=0},N.on?0:4e3))}
   else if(N.on){const to=N.v===cur?sm(own*.85,own*1.1,pxd):0;U.inA.value+=cl(to-U.inA.value,-dt*2,dt*2);U.inD.value=N.z&&U.inA.value>.6?1:0;return want.ppd/pxd}return 0};
@@ -312,7 +319,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
    if(need>0)for(let i=0;i<27;i+=3){SH[i]*=1+.12*lh;SH[i+2]*=1-.42*lh}
    for(let i=0;i<3;i++){SH[i]+=need*c[i];SH[3+i]+=need*c[i]*.35;SH[6+i]+=need*c[i]*.95*ez/n;SH[9+i]+=need*c[i]*.95*ex/n}}
   const L0=lumSH(SH);
-  key.color.setRGB(E.sc[0],E.sc[1],E.sc[2]);key.intensity=Math.PI*ck*(E.inside?.35:1);const Lk=world.look,Ld=sm(.25,.85,E.day);lengLight.value.set(lit*mix(.84,Lk.key,Ld),E.inside?1.2:mix(1.18,Lk.fill,Ld)+.72*(1-Math.min(1,lit))*E.day+.95*(1-E.day));propLight.value.copy(lengLight.value);if(!E.inside)lengLight.value.y+=(world.nightFill??2.6)*(1-E.day); // a touch of fill, as on a film set
+  key.color.setRGB(E.sc[0],E.sc[1],E.sc[2]);key.intensity=Math.PI*ck*(E.inside?.35:1);const Lk=world.look,Ld=sm(.25,.85,E.day);lengLight.value.set(lit*mix(.84,Lk.key,Ld),E.inside?1.2:mix(1.18,Lk.fill,Ld)+.72*(1-Math.min(1,lit))*E.day+.95*(1-E.day));propLight.value.copy(lengLight.value);propLight.value.z=1;{const by=here&&world.task==='cook'&&!route&&!E.inside?1:0;world.byFire=world.snapL?by:(world.byFire||0)+(by-(world.byFire||0))*(1-Math.exp(-dt*1.5));const f=world.byFire*(1-E.day),q=world.fire||{fill:.30,z:4.5};if(!E.inside)lengLight.value.y+=(world.nightFill??2.6)*(1-E.day);lengLight.value.y*=mix(1,q.fill,f);lengLight.value.z=mix(1,q.z,f)} // a touch of fill, as on a film set
 
   // the stronger side of that light is a soft shadowed lamp of its own, the rest wraps round
   {const lx=SH[9]*.3+SH[10]*.6+SH[11]*.1,ly=SH[3]*.3+SH[4]*.6+SH[5]*.1,lz=SH[6]*.3+SH[7]*.6+SH[8]*.1,n=Math.hypot(lx,ly,lz)||1e-6,e=.62*n/.4886;const d=V(lx/n,Math.max(.12,ly/n),lz/n).normalize();fdir.lerp(d,world.snapL?1:1-Math.exp(-dt*2)).normalize();const l0=Math.max(1e-6,SH[0]*.3+SH[1]*.6+SH[2]*.1);
@@ -331,7 +338,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
   else if(vil){
    // head to toe: the lens is chosen from how far away he is, and his feet rest just above the words. Zoomed right in, his face is kept in the picture instead
    const him=here&&(route||PLACE[world.task].view===world.view),q=him?man.position:world.view==='street'?V(PLACE.shop.p[0],H(...PLACE.shop.p),PLACE.shop.p[1]):V(-1.9,-.05,.5),x=q.x-ey.x,z=q.z-ey.z,D=Math.hypot(x,z),up=Math.atan2(q.y+1.74-ey.y,D),dn=Math.atan2(q.y-ey.y,D),tall=up-dn;
-   const part=port?mix(.385,.43,e):mix(.52,.58,e);auto=cl(2*Math.atan(Math.tan(tall/2)/part)/R,port?30:24,port?66:58);if(!him&&world.view==='house')auto=port?64:50;fov=cl(auto*world.scale,ZMIN,ZMAX());
+   const part=port?(him?mix(.385,.43,e):.32):mix(.52,.58,e);auto=cl(2*Math.atan(Math.tan(tall/2)/part)/R,port?30:24,port?66:58);if(!him&&world.view==='house')auto=port?64:50;fov=cl(auto*world.scale,ZMIN,ZMAX());
    const tn=Math.tan(fov*R/2),foot=cl(1-(Math.min(vw,620)*.352+26)/vh,.60,port?(vh<720?.65:.685):.86),big=Math.tan(tall/2)/tn;ty=Math.atan2(-x,-z);tp=mix(dn+Math.atan((2*foot-1)*tn),up-Math.atan(.50*tn),sm(.52,.80,big))}
   else{const vis=here,c=(vis?V(man.position.x,man.position.y+(port?.62+(world.view==='farm'?.42*e:0):.95),man.position.z):V(.6,1,-3)).sub(ey);ty=Math.atan2(-c.x,-c.z);auto=port?68-4*e:46-6*e;fov=cl(auto*world.scale,ZMIN,ZMAX());tp=Math.atan2(c.y,Math.hypot(c.x,c.z))-(port?fov*R*(vh<720?.21:.15):0)}
   if(world.task==='cook'&&world.view==='house'&&here&&!route){const q=cook.frame(cam.aspect,e,ey);ty=q.ty;tp=q.tp+(port?q.fov*R*.07:0);auto=q.fov;fov=cl(auto*world.scale,ZMIN,ZMAX())}

@@ -16,7 +16,7 @@ void main(){vec3 m=S(u);
  float a=L(S(u+px*vec2(-1.,-1.))),b=L(S(u+px*vec2(1.,-1.))),c=L(S(u+px*vec2(-1.,1.))),d=L(S(u+px)),e=L(m),lo=min(e,min(min(a,b),min(c,d))),hi=max(e,max(max(a,b),max(c,d)));vec3 o=m;
  if(hi-lo>.035){vec2 v=vec2(-((a+b)-(c+d)),(a+c)-(b+d));float q=max((a+b+c+d)*.03,.0078);v=clamp(v/(min(abs(v.x),abs(v.y))+q),-8.,8.)*px;vec3 A=.5*(S(u+v*(1./3.-.5))+S(u+v*(2./3.-.5))),B=A*.5+.25*(S(u-v*.5)+S(u+v*.5));float z=L(B);o=(z<lo||z>hi)?A:B;}
  // lens: a touch of softness everywhere, a little more where the contrast is hard
- vec3 s=(S(u+px*vec2(1.3,.4))+S(u+px*vec2(-.4,1.3))+S(u+px*vec2(-1.3,-.4))+S(u+px*vec2(.4,-1.3)))*.25;o=mix(o,s,k*(.22+.34*smoothstep(.05,.25,hi-lo)));
+ vec3 s=(S(u+px*vec2(1.3,.4))+S(u+px*vec2(-.4,1.3))+S(u+px*vec2(-1.3,-.4))+S(u+px*vec2(.4,-1.3)))*.25;o=mix(o,s,k*.16*smoothstep(.06,.28,hi-lo));o=clamp(o+(m-s)*.24*(1.-.6*smoothstep(.10,.35,hi-lo)),min(o,s)*.75,max(o,s)*1.3);
  vec3 N=texture2D(n,u).rgb,W=texture2D(w,u).rgb;float wl=dot(W,vec3(.3,.59,.11));
  o=mix(o,N,.045*k*bl);o+=max(W-.55/ex,0.)*vec3(1.,.80,.62)*.06*k*bl;o=mix(o,W,.026*k*bl);
  // depth: shade falls away and sunlit things stand out, round a fixed middle
