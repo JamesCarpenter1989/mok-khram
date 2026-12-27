@@ -52,7 +52,7 @@ Rewrite the notebook as he would after thinking it over.
 - "us": running jokes, promises, funny Thai slips worth teasing about.
 - "ask": what he is honestly curious about next. Drop what has been answered.
 - "life": what is going on with him, with small stories that continue. Never contradict earlier ones.
-- "thai": mistakes the friend repeats, with the natural version. Drop the ones he has mastered.
+- "thai": mistakes the friend repeats, with the natural version. Northern Thai (kam mueang) words are never mistakes; if some are listed, remove them. Drop the ones he has mastered.
 - "mood": one line. "last": one line on what they last talked about.
 Each note is {"th":"casual Thai, in his own voice","rom":"karaoke: th romanised with tone marks","en":"plain English","d":"YYYY-MM-DD it is about"}. One short sentence each. Keep what matters, merge repeats, let small things fade. Limits: ${KEYS.map(k=>k+' '+CAP[k]).join(', ')}.
 "bond": how much closer or further this chat brought them, whole number from -3 to 3. 0 or 1 is normal.
