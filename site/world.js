@@ -1,12 +1,12 @@
 // Baan Mok Khram, live. Each place is a path-traced panorama split into layers (skylight, 16 sun positions, lamps, depth),
 // so the sun, clouds, moon, mist and lamps change in real time while live 3D people, animals and cloth stand inside it.
 import * as THREE from 'three';
-import {Body} from './body.js';
-import {Garment,Washing} from './cloth.js';
-import {Animals} from './animals.js';
-import {Film} from './film.js';
-import {Cook,COOK} from './cook.js';
-import {Fix,FIX,way} from './fix.js';
+import {Body} from './body.js?v=1798489700';
+import {Garment,Washing} from './cloth.js?v=1798489700';
+import {Animals} from './animals.js?v=1798489700';
+import {Film} from './film.js?v=1798489700';
+import {Cook,COOK} from './cook.js?v=1798489700';
+import {Fix,FIX,way} from './fix.js?v=1798489700';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // measured light can dip below zero on the side facing away: keep the soft light that always reaches in there
 THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(/(vec3 shGetIrradianceAt[\s\S]*?)return result;/,'$1return max(result,shCoefficients[0]*.886227*.34);');
@@ -52,8 +52,8 @@ export async function start(canvas,onLoad){let world_pace=()=>{};
   else if(q<top-.01&&at>next&&a<19.5){const to=Math.min(top,q+.5);trial={from:q,to,was:a,settle:1};res(to)}};const tl=new THREE.TextureLoader();
  scene.fog=new THREE.FogExp2('#fff',0);
  let done=0,total=1;const note=()=>onLoad(++done/total);
- // a download that stalls is dropped and asked for again, never waited on for ever
- const get=async(u,how)=>{for(let k=0;;k++){const c=new AbortController(),t=setTimeout(()=>c.abort(),[7e3,12e3,25e3][k]);try{const a=await fetch('assets/'+u,{signal:c.signal});if(!a.ok)throw Error(a.status+' '+u);return await a[how]()}catch(e){if(k>1)throw Error('could not fetch '+u+' ('+(e.name==='AbortError'?'too slow':e.message)+')');await new Promise(q=>setTimeout(q,400*(k+1)))}finally{clearTimeout(t)}}};
+ // stalls and retries are looked after in net.js
+ const get=async(u,how)=>{const a=await fetch('assets/'+u);if(!a.ok)throw Error(a.status+' '+u);return a[how]()};
  const js=async u=>{const j=await get(u,'json');note();return j},tex=async(u,near,keep)=>{const b=await get(u,'blob'),o={imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'};let i=await createImageBitmap(b,o);
   if(i.width>big){const k=Math.ceil(i.width/big),w=i.width/k|0,h=i.height/k|0;i.close();i=await createImageBitmap(b,{...o,resizeWidth:w,resizeHeight:h,resizeQuality:near?'pixelated':'medium'})}
   const q=new THREE.Texture(i);q.flipY=false;q.colorSpace=THREE.NoColorSpace;q.generateMipmaps=false;q.minFilter=q.magFilter=near?THREE.NearestFilter:THREE.LinearFilter;q.needsUpdate=true;if(!near)await calm(()=>{r.initTexture(q);keep||letGo(q)});note();return q};
@@ -205,7 +205,8 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
  const strings=[];for(let i=0;i<22;i++){const t=(i+.5)/22,c=['#ff8f6a','#ffc27a','#ff7aa0','#ffe0a0'][i%4];strings.push(bulb(B(.10+2.2*t,3.52,1.885-.16*Math.sin(t*Math.PI*3)**2),c,.0075))}
  const outs=[];const pane=new THREE.Mesh(new THREE.PlaneGeometry(.47,.80),new THREE.MeshBasicMaterial({color:'#ffb566'}));pane.position.copy(B(1.18,.20,3.12));scene.add(pane);
  const wash=[];const animals=new Animals(scene);
- world.loadExtras=async()=>{await cook.load().catch(e=>console.warn('cook',e));await fix.load(cook.items.stool).catch(e=>console.warn('bike',e));const j=await js('extras.json').catch(()=>null);if(j){const cs0={0:linen('#b9b3a8'),1:linen('#24396a'),2:linen('#86383f'),3:linen('#20222b'),4:linen('#a08040')};for(const w of j.washing)wash.push(new Washing(scene,w,washLight,ownOf,jt('linenn.jpg')));for(const l of j.bulbs||[])outs.push(bulb(B(...l.p),l.c,.035));{const q=j.bulbs?.[0]?.p;if(q){const c=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.5,6),new THREE.MeshStandardMaterial({color:'#15120f'}));c.position.copy(B(q[0],q[1],q[2]+.28));bulbs.add(c)}}for(const k in j.place||{})Object.assign(PLACE[k],j.place[k])}await animals.load(ownOf).catch(e=>console.warn('animals',e));if(E.h!==undefined)animals.settle(E)};
+ world.loadExtras=async()=>{await cook.load().catch(e=>console.warn('cook',e));{const b=fix.load(cook.items.stool).catch(e=>console.warn('bike',e));if(world.task==='fix')await b} // only waited for when he is at it
+  const j=await js('extras.json').catch(()=>null);if(j){const cs0={0:linen('#b9b3a8'),1:linen('#24396a'),2:linen('#86383f'),3:linen('#20222b'),4:linen('#a08040')};for(const w of j.washing)wash.push(new Washing(scene,w,washLight,ownOf,jt('linenn.jpg')));for(const l of j.bulbs||[])outs.push(bulb(B(...l.p),l.c,.035));{const q=j.bulbs?.[0]?.p;if(q){const c=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.5,6),new THREE.MeshStandardMaterial({color:'#15120f'}));c.position.copy(B(q[0],q[1],q[2]+.28));bulbs.add(c)}}for(const k in j.place||{})Object.assign(PLACE[k],j.place[k])}await animals.load(ownOf).catch(e=>console.warn('animals',e));if(E.h!==undefined)animals.settle(E)};
 
  // ---- moving about
  const place=k=>{const q=PLACE[k];if(k==='sleep'){man.position.set(q.p[0],.478,q.p[1]);const m=new THREE.Matrix4().makeBasis(V(0,0,-1),V(-1,0,0),V(0,1,0));man.quaternion.setFromRotationMatrix(m);return}man.rotation.set(0,q.yaw,0);man.position.set(q.p[0],H(...q.p),q.p[1])};
