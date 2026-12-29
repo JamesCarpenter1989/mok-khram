@@ -49,7 +49,7 @@ ${this.life?.prompt()||''}
 HIS NOTEBOOK NOW (JSON)
 ${JSON.stringify(cur)}
 
-${n?`THE CHAT THAT JUST HAPPENED\n${was.map(l=>(l.me?'Friend: ':'Leng: ')+l.t).join('\n')}`:'No new chat.'}
+${n?`THE CHAT THAT JUST HAPPENED\n${was.map(l=>(l.me?'Friend: ':'Leng: ')+l.t).join('\n').replace(/Leng: \(Grandma\) /g,'Grandma: ')}`:'No new chat.'}
 ${far?`\n${ago(this.away)} have passed since they last talked. Add one or two small, ordinary, believable things to "life" that happened to him meanwhile, following on from what is already there.`:''}
 
 Rewrite the notebook as he would after thinking it over.

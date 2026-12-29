@@ -1,12 +1,13 @@
 // Baan Mok Khram, live. Each place is a path-traced panorama split into layers (skylight, 16 sun positions, lamps, depth),
 // so the sun, clouds, moon, mist and lamps change in real time while live 3D people, animals and cloth stand inside it.
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798581404';
-import {Garment,Washing} from './cloth.js?v=1798581404';
-import {Animals} from './animals.js?v=1798581404';
-import {Film} from './film.js?v=1798581404';
-import {Cook,COOK} from './cook.js?v=1798581404';
-import {Fix,FIX,way} from './fix.js?v=1798581404';
+import {Body} from './body.js?v=1798587223';
+import {Garment,Washing} from './cloth.js?v=1798587223';
+import {Animals} from './animals.js?v=1798587223';
+import {Folk} from './folk.js?v=1798587223';
+import {Film} from './film.js?v=1798587223';
+import {Cook,COOK} from './cook.js?v=1798587223';
+import {Fix,FIX,way} from './fix.js?v=1798587223';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // measured light can dip below zero on the side facing away: keep the soft light that always reaches in there
 THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(/(vec3 shGetIrradianceAt[\s\S]*?)return result;/,'$1return max(result,shCoefficients[0]*.886227*.34);');
@@ -204,7 +205,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
  const bulb=(p,c,s)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(s,12,8),new THREE.MeshBasicMaterial({color:c})),h=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:c,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.5}));m.position.copy(p);h.position.copy(p);h.scale.setScalar(s*16);bulbs.add(m,h);return[m,h]};
  const strings=[];for(let i=0;i<22;i++){const t=(i+.5)/22,c=['#ff8f6a','#ffc27a','#ff7aa0','#ffe0a0'][i%4];strings.push(bulb(B(.10+2.2*t,3.52,1.885-.16*Math.sin(t*Math.PI*3)**2),c,.0075))}
  const outs=[];const pane=new THREE.Mesh(new THREE.PlaneGeometry(.47,.80),new THREE.MeshBasicMaterial({color:'#ffb566'}));pane.position.copy(B(1.18,.20,3.12));scene.add(pane);
- const wash=[];const animals=new Animals(scene);
+ const wash=[];const animals=new Animals(scene);const folk=world.folk=new Folk(scene,{ownOf,ground:(x,z)=>Hv(x,z),vill:()=>VIEWS[world.view].area==='village',stool:()=>cook.items?.stool});
  world.loadExtras=async()=>{await cook.load().catch(e=>console.warn('cook',e));{const b=fix.load(cook.items.stool).catch(e=>console.warn('bike',e));if(world.task==='fix')await b} // only waited for when he is at it
   const j=await js('extras.json').catch(()=>null);if(j){const cs0={0:linen('#b9b3a8'),1:linen('#24396a'),2:linen('#86383f'),3:linen('#20222b'),4:linen('#a08040')};for(const w of j.washing)wash.push(new Washing(scene,w,washLight,ownOf,jt('linenn.jpg')));for(const l of j.bulbs||[])outs.push(bulb(B(...l.p),l.c,.035));{const q=j.bulbs?.[0]?.p;if(q){const c=new THREE.Mesh(new THREE.CylinderGeometry(.005,.005,.5,6),new THREE.MeshStandardMaterial({color:'#15120f'}));c.position.copy(B(q[0],q[1],q[2]+.28));bulbs.add(c)}}for(const k in j.place||{})Object.assign(PLACE[k],j.place[k])}await animals.load(ownOf).catch(e=>console.warn('animals',e));if(E.h!==undefined)animals.settle(E)};
 
@@ -307,7 +308,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
   bl.visible=here&&st.mode==='sleep';if(bl.visible)blanket(T);
   for(let i=halves.length-1;i>=0;i--){const h=halves[i];h.age+=dt;h.o.visible=VIEWS[world.view].area==='village';if(!h.rest){h.v.y-=9.8*dt;h.o.position.addScaledVector(h.v,dt);h.o.rotateOnWorldAxis(h.ax,h.w*dt);const g=Hv(h.o.position.x,h.o.position.z)+.055;if(h.o.position.y<g){h.o.position.y=g;h.v.y*=-.25;h.v.x*=.5;h.v.z*=.5;h.w*=.35;h.hit=(h.hit||0)+1;if(h.hit>2)h.rest=1}}if(h.rest){const u=V(0,1,0).applyQuaternion(h.o.quaternion),f=V(u.x,0,u.z);if(f.lengthSq()>.01)h.o.quaternion.premultiply(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(u,f.normalize()),1-Math.exp(-dt*9)))}if(h.age>21){scene.remove(h.o);halves.splice(i,1)}}
   const vill=VIEWS[world.view].area==='village';for(const w of wash){w.mesh.visible=vill;if(vill)w.step(dt,gust,T)}st.area=world.area;animals.step(dt,T,E,man,st,VIEWS[world.view].area,1,VIEWS[world.view].area==='farm'?Hf:Hv);
-  cook.lightE=E.day;cook.step(dt,T,E.h,man,st,vill,E.lampv,body,animals);fix.step(dt,E.h,man,st,vill,body,world.view,world.snap);
+  cook.lightE=E.day;cook.step(dt,T,E.h,man,st,vill,E.lampv,body,animals);fix.step(dt,E.h,man,st,vill,body,world.view,world.snap);folk.step(dt,T,E.h??12,world.view,here?man:null,cur.eye,world.snap||world.snapL);
   // small lights
   const lv=E.lampv;pane.visible=vill;pane.material.color.setRGB(.75*lv,.36*lv,.13*lv).addScalar(.004*E.day);for(const q of outs){q[0].visible=q[1].visible=vill;q[0].material.color.set('#ffd9a0').multiplyScalar(.10+lv*3);q[1].material.opacity=.42*lv}for(const q of strings){q[0].visible=q[1].visible=E.inside;q[0].material.color.set(q[1].material.color).multiplyScalar(.15+lv*1.1);q[1].material.opacity=.22*lv}
   // light on the live figures matches the scene around them
@@ -330,9 +331,10 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
   for(let i=0;i<9;i++)probe.sh.coefficients[i].set(SH[i*3],SH[i*3+1],SH[i*3+2]);scene.environmentIntensity=L0/3.2*(E.inside?1:mix(1,Lk.env,Ld));
   // everyone else gets the light of the place where they are
   const rel=(x,y,z,o,p)=>{shAt(x,y,z,ck,lv2,SH2);o.value.set(E.inside?0:litAt(V(x,p,z)),cl(lumSH(SH2)/Math.max(L0,1e-6),.05,6))};if(vill&&wash.length)rel(-5,1.25,.85,washLight,1.2);
+  for(const a of folk.all)if(a.o.visible&&(a.lk0=(a.lk0||0)-dt)<0){a.lk0=.2;rel(a.x,a.y+.8,a.z,a.light,a.y+.9)}
   for(const a of animals.all)if(a.o.visible&&(a.lk0=(a.lk0||0)-dt)<0){a.lk0=.2;rel(a.x,a.y+.25,a.z,a.light,a.y+.1)}
   // soft contact shade where feet and bodies meet the ground
-  {const C=U.con.value;let i=0;const put=(x,y,z,r)=>{if(i<24)C[i++].set(x,y,z,r)};if(here&&body&&st.mode!=='sleep'){for(const n of['LeftFoot','RightFoot']){const q=man.localToWorld(body.wp[n].clone().setZ(body.wp[n].z+.06));put(q.x,Math.max(q.y-.10,man.position.y),q.z,.15)}put(man.position.x,man.position.y,man.position.z,-.42)}cook.shade(put);fix.shade(put);for(const a of animals.all)if(a.o.visible)put(a.x,a.y,a.z,a.r);while(i<24)C[i++].set(0,-99,0,1)}
+  {const C=U.con.value;let i=0;const put=(x,y,z,r)=>{if(i<24)C[i++].set(x,y,z,r)};if(here&&body&&st.mode!=='sleep'){for(const n of['LeftFoot','RightFoot']){const q=man.localToWorld(body.wp[n].clone().setZ(body.wp[n].z+.06));put(q.x,Math.max(q.y-.10,man.position.y),q.z,.15)}put(man.position.x,man.position.y,man.position.z,-.42)}cook.shade(put);fix.shade(put);folk.shade(put);for(const a of animals.all)if(a.o.visible)put(a.x,a.y,a.z,a.r);while(i<24)C[i++].set(0,-99,0,1)}
   const near=(cur.lamps||[]).map(q=>({p:B(...q[0]),e:q[1],c:q[2]})).sort((a,b)=>a.p.distanceTo(focus)-b.p.distanceTo(focus));lamps.forEach((l,i)=>{const q=near[i];l.intensity=q?q.e/(4*Math.PI*Math.PI)*lampHere(q.p.x,q.p.z)*1.25:0;if(q){l.position.copy(q.p);l.color.setRGB(...q.c)}});
   // camera
   world.user=Math.max(0,world.user-dt);const port=cam.aspect<1,ey=cur.eye,sl=st.mode==='sleep',e=world.zoom,vil=cur.n==='village';let ty,tp,fov;world.scale+=(world.zoomTo-world.scale)*(1-Math.exp(-dt*(world.zr||11)));
@@ -347,7 +349,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
   if(world.task==='cook'&&world.view==='house'&&here&&!route){const q=cook.frame(cam.aspect,e,ey);ty=q.ty;tp=q.tp+(port?q.fov*R*.07:0);auto=q.fov;fov=cl(auto*world.scale,ZMIN,ZMAX())}
   // how near we stand: a set number of metres from top to bottom of a phone screen, with his head about a third of the way down. While he walks his whole body shows, feet above the little map
   if(port&&here&&!sl&&body?.wp.Head&&!E.inside&&world.view!=='room'&&(!vil||route||PLACE[world.task].view===world.view)){
-   const h=route?V(man.position.x,man.position.y+1.5,man.position.z):man.localToWorld(body.wp.Head.clone()),q=world.near=world.near&&!world.snapL&&!world.snap?world.near.lerp(h,1-Math.exp(-dt*(route?9:1.6))):h,c=q.clone().sub(ey),D=c.length(),ck2=world.task==='cook'&&!route;
+   const h=route?V(man.position.x,man.position.y+1.5,man.position.z):man.localToWorld(body.wp.Head.clone()).add(V(world.task==='sit'?folk.room(man):0,0,0)),q=world.near=world.near&&!world.snapL&&!world.snap?world.near.lerp(h,1-Math.exp(-dt*(route?9:1.6))):h,c=q.clone().sub(ey),D=c.length(),ck2=world.task==='cook'&&!route;
    const[far,mid2,close]=ck2?[4.6,4.05,3.7]:world.task==='sit'&&!route?[4.5,3.9,3.5]:[5.4,4.5,3.75],e2=route?0:e,wide=sm(1.05,1.75,world.scale),M=e2<.5?mix(far,mid2,e2*2):mix(mid2,close,e2*2-1),up=e2<.5?mix(.31,.36,e2*2):mix(.36,.33,e2*2-1);
    auto=2*Math.atan(M/2/D)/R;fov=cl(auto*world.scale,ZMIN,ZMAX());const t=Math.tan(fov*R/2);ty=Math.atan2(-c.x,-c.z);tp=Math.atan2(c.y,Math.hypot(c.x,c.z))-Math.atan((1-2*mix(up,.47,wide))*t)}else world.near=null;
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),mid=-cur.head0;
