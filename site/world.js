@@ -1,14 +1,14 @@
 // Baan Mok Khram, live. Each place is a path-traced panorama split into layers (skylight, 16 sun positions, lamps, depth),
 // so the sun, clouds, moon, mist and lamps change in real time while live 3D people, animals and cloth stand inside it.
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798662641';
-import {Garment,Washing} from './cloth.js?v=1798662641';
-import {Animals} from './animals.js?v=1798662641';
-import {Folk} from './folk.js?v=1798662641';
-import {Stall} from './stall.js?v=1798662641';
-import {Film} from './film.js?v=1798662641';
-import {Cook,COOK} from './cook.js?v=1798662641';
-import {Fix,FIX,way} from './fix.js?v=1798662641';
+import {Body} from './body.js?v=1798664102';
+import {Garment,Washing} from './cloth.js?v=1798664102';
+import {Animals} from './animals.js?v=1798664102';
+import {Folk} from './folk.js?v=1798664102';
+import {Stall} from './stall.js?v=1798664102';
+import {Film} from './film.js?v=1798664102';
+import {Cook,COOK} from './cook.js?v=1798664102';
+import {Fix,FIX,way} from './fix.js?v=1798664102';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // measured light can dip below zero on the side facing away: keep the soft light that always reaches in there
 THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(/(vec3 shGetIrradianceAt[\s\S]*?)return result;/,'$1return max(result,shCoefficients[0]*.886227*.34);');
@@ -66,16 +66,22 @@ export async function start(canvas,onLoad){let world_pace=()=>{};
  const grid=g=>(x,z)=>{const u=cl((x-g.x0)/g.d,0,g.h[0].length-1.01),v=cl((-z-g.y0)/g.d,0,g.h.length-1.01),i=u|0,j=v|0,a=u-i,b=v-j,h=g.h;return(h[j][i]*(1-a)+h[j][i+1]*a)*(1-b)+(h[j+1][i]*(1-a)+h[j+1][i+1]*a)*b};
  const views={};let cur=null;
  // depth maps are kept on the graphics chip as two bytes: 15 bits of distance and one for "this is a leaf"
- const cp=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{q:{value:null}},depthTest:false,depthWrite:false,vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'precision highp float;uniform sampler2D q;void main(){vec3 z=floor(texelFetch(q,ivec2(gl_FragCoord.xy),0).rgb*255.+.5);float g=z.g-mod(z.g,2.)+step(200.,z.b);gl_FragColor=vec4(z.r/255.,g/255.,0.,1.);}'})),cpS=new THREE.Scene(),cpC=new THREE.Camera();cp.frustumCulled=false;cpS.add(cp);
- const depthRT=(q,whole)=>{const w=q.image.width,h=q.image.height,t=new THREE.WebGLRenderTarget(w,h,{format:THREE.RGFormat,type:THREE.UnsignedByteType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false,stencilBuffer:false,generateMipmaps:false});t.texture.colorSpace=THREE.NoColorSpace;cp.material.uniforms.q.value=q;const a=r.toneMapping,s=r.shadowMap.autoUpdate;r.toneMapping=THREE.NoToneMapping;r.shadowMap.autoUpdate=false;r.setRenderTarget(t);r.render(cpS,cpC);r.setRenderTarget(null);r.toneMapping=a;r.shadowMap.autoUpdate=s;cp.material.uniforms.q.value=null;q.image.close?.();q.dispose();return whole?{texture:t.texture,width:w,height:h,rt:t}:t.texture};
+ const cp=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:{q:{value:null},oy:{value:0}},depthTest:false,depthWrite:false,vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'precision highp float;uniform sampler2D q;uniform float oy;void main(){vec3 z=floor(texelFetch(q,ivec2(gl_FragCoord.xy-vec2(0.,oy)),0).rgb*255.+.5);float g=z.g-mod(z.g,2.)+step(200.,z.b);gl_FragColor=vec4(z.r/255.,g/255.,0.,1.);}'})),cpS=new THREE.Scene(),cpC=new THREE.Camera();cp.frustumCulled=false;cpS.add(cp);
+ const depthRT=(q,whole,into,y0=0)=>{const w=q.image.width,h=q.image.height,t=into||new THREE.WebGLRenderTarget(w,h,{format:THREE.RGFormat,type:THREE.UnsignedByteType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false,stencilBuffer:false,generateMipmaps:false});t.texture.colorSpace=THREE.NoColorSpace;cp.material.uniforms.q.value=q;cp.material.uniforms.oy.value=y0;t.viewport.set(0,y0,w,h);const a=r.toneMapping,s=r.shadowMap.autoUpdate,ac=r.autoClear;r.autoClear=false;r.toneMapping=THREE.NoToneMapping;r.shadowMap.autoUpdate=false;r.setRenderTarget(t);r.render(cpS,cpC);r.setRenderTarget(null);r.autoClear=ac;r.toneMapping=a;r.shadowMap.autoUpdate=s;cp.material.uniforms.q.value=null;q.image.close?.();q.dispose();return whole?{texture:t.texture,width:w,height:h,rt:t}:t.texture};
  const packAt=(v,h)=>{let i=0;const n=v.hours.length;while(i<n-2&&h>=v.hours[i+1])i++;return[...new Set([i/3|0,(Math.min(i+1,n-1))/3|0])]};
  async function loadView(n){n=VIEWS[n]?.pano||n;if(views[n])return views[n];return coming[n]||(coming[n]=fetchView(n).finally(()=>{delete coming[n]}))}
+ // The first opening shows a small copy of the place. The sharp one is unpacked behind it and laid in thin slices, one per frame, so nothing stalls
+ const RTof=(w,h,rg)=>{const f=rg?THREE.NearestFilter:THREE.LinearFilter,t=new THREE.WebGLRenderTarget(w,h,{format:rg?THREE.RGFormat:THREE.RGBAFormat,type:THREE.UnsignedByteType,minFilter:f,magFilter:f,depthBuffer:false,stencilBuffer:false,generateMipmaps:false});t.texture.colorSpace=THREE.NoColorSpace;r.initRenderTarget(t);return t},slot=f=>new Promise((ok,no)=>jobs.push({f:()=>{try{ok(f())}catch(e){no(e)}},t:performance.now()-14e3}));
+ const slices=async(u,depth)=>{const b=await get(u,'blob'),I=await createImageBitmap(b,{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'}),w=I.width,h=I.height;if(w>big){I.close();return depth?depthRT(await tex(u,1)):tex(u)}
+  const t=await slot(()=>RTof(w,h,depth)),n=Math.ceil(w*h/3e6),e=Math.ceil(h/n),gl=r.getContext();for(let y=0;y<h;y+=e){const p=await createImageBitmap(I,0,y,w,Math.min(e,h-y),{premultiplyAlpha:'none',colorSpaceConversion:'none'});await slot(()=>{if(depth){const q=new THREE.Texture(p);q.flipY=false;q.colorSpace=THREE.NoColorSpace;q.generateMipmaps=false;q.minFilter=q.magFilter=THREE.NearestFilter;q.needsUpdate=true;depthRT(q,0,t,y)}
+   else{r.state.activeTexture(gl.TEXTURE0);r.state.bindTexture(gl.TEXTURE_2D,r.properties.get(t.texture).__webglTexture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.texSubImage2D(gl.TEXTURE_2D,0,0,y,gl.RGBA,gl.UNSIGNED_BYTE,p);p.close?.()}})}I.close();if(depth)t.viewport.set(0,0,w,h);return t.texture};
+ const sharpen=async()=>{for(const k in views){const o=views[k];if(!o.rough||o.sharpening)continue;o.sharpening=1;try{const T=o.src;for(let i=0;i<T.length;i++){const sky=await slices(o.n+'/'+T[i].sky),depth=await slices(o.n+'/'+T[i].depth,1);await slot(()=>{const q=o.tiles[i],a=q.sky,b=q.depth;q.sky=sky;q.depth=depth;if(cur===o)sheets(o);if(o.full)stall.layAll(o);a.dispose();b.dispose()})}o.rough=0}catch(e){console.warn('sharpen',e)}finally{o.sharpening=0}}world.sharpDone=1};
  const coming={};async function fetchView(n){const m=await js(n+'/view.json'),T=m.tiles||[{u0:0,u1:1,sky:'sky.webp',depth:'depth.png'}],lazy=!!m.probe;total+=(lazy?2:m.packs.length)+2*T.length+1;
   const o={...m,n,lazy,suns:[],busy:{},eye:B(...m.pos),head0:m.head*R,lonr:m.lon*R,lor:m.lo*R,hir:m.hi*R};
   // only the sun positions either side of the present hour stay in graphics memory
   o.need=i=>o.busy[i]||(o.busy[i]=tex(n+'/'+m.packs[i],0,!lazy).then(t=>{o.suns[i]=t;if(m.full)world.stall.lay('sun'+i,t,m.full.sun)}).catch(e=>{console.warn('sun',e);setTimeout(()=>{delete o.busy[i]},3e3)}));
-  const hrs=lazy?packAt(o,sunHour()):m.packs.map((_,i)=>i);if(lazy&&hrs.length<2)total--;
-  const[im,sk,dp]=await Promise.all([m.lmax?tex(n+'/lamp.webp'):null,Promise.all(T.map(t=>tex(n+'/'+t.sky))),Promise.all(T.map(t=>tex(n+'/'+t.depth,1))),...hrs.map(o.need)]);if(hrs.some(i=>!o.suns[i]))throw Error('sun');
+  const quick=!cur&&!!T[0].q&&!self.NOQUICK;o.src=T;o.rough=quick?1:0;const hrs=lazy?packAt(o,sunHour()):m.packs.map((_,i)=>i);if(lazy&&hrs.length<2)total--;
+  const[im,sk,dp]=await Promise.all([m.lmax?tex(n+'/lamp.webp'):null,Promise.all(T.map(t=>tex(n+'/'+(quick?t.q[0]:t.sky)))),Promise.all(T.map(t=>tex(n+'/'+(quick?t.q[1]:t.depth),1))),...hrs.map(o.need)]);if(hrs.some(i=>!o.suns[i]))throw Error('sun');
   o.lamp=im;o.tiles=[];for(let i=0;i<T.length;i++)o.tiles.push({u0:T[i].u0,u1:T[i].u1,sky:sk[i],depth:await calm(()=>depthRT(dp[i]))});
   // small copies so the live figures know whether they stand in sun or shade
   const small=async(img,w,flip)=>{const c=document.createElement('canvas');c.width=w;c.height=Math.round(w*img.height/img.width);const g=c.getContext('2d',{willReadFrequently:true});if(flip){g.translate(0,c.height);g.scale(1,-1)}g.drawImage(img,0,0,c.width,c.height);return g.getImageData(0,0,c.width,c.height)};
@@ -236,7 +242,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
   // round the corners so he walks in curves
   const raw=[f,...pts,b.p].map(p=>V(p[0],0,p[1])),c=new THREE.CatmullRomCurve3(raw,false,'centripetal'),L=c.getLength();route={c,L,s:0};heading=man.rotation.y;st.to=k;st.mode='walk';{const v=PLACE[k].view;world.scaleBack();if(world.view!==v){world.view=v;world.onEvent('view')}}world.onEvent('walk');return true};
  world.cut=k=>{world.task=k;world.snap=1;world.scale=world.zoomTo=1;cut(k)};
- world.pace=ms=>world_pace(ms);world.preload=n=>loadView(n);
+ world.pace=ms=>world_pace(ms);world.work=()=>{work()};world.sharpen=sharpen;world.preload=n=>loadView(n);
  // everything a place needs, fetched while you still see where you are
  world.ready=async n=>{const v=await loadView(n);if(v.lazy){const k=packAt(v,sunHour());await Promise.all(k.map(v.need));if(k.some(i=>!v.suns[i]))throw Error('sunlight for '+n+' did not load')}};
  world.setView=async(n,then)=>{const dark=VIEWS[n]?.pano!==cur?.n;if(dark)rush++;let v;try{v=await loadView(n);if(v.lazy)await Promise.all(packAt(v,sunHour()).map(v.need))}finally{if(dark)rush--}const same=v===cur;then?.();world.view=n;world.user=0;glide=null;if(!same){world.snap=1;apply(v)}return v};
@@ -249,7 +255,8 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
   if(N.on&&N.on!==want){U.inA.value=Math.max(0,U.inA.value-dt*3);if(!U.inA.value||N.v!==cur){U.inA.value=U.inD.value=0;U.inS.value=U.inZ.value=blank;N.t.dispose();N.z?.rt.dispose();N.on=N.t=N.z=null}}
   else if(!N.on&&want&&!N.busy){N.busy=1;const v=cur;Promise.all([tex(v.n+'/'+want.sky),want.depth?tex(v.n+'/'+want.depth,1).then(q=>calm(()=>depthRT(q,1))):null]).then(([t,z])=>{Object.assign(N,{on:want,v,t,z});U.inS.value=t;U.inR.value.set(want.u0,want.v0,1/(want.u1-want.u0),1/(want.v1-want.v0));if(z){U.inZ.value=z.texture;U.inQ.value.set(z.width,z.height,0,0)}if(want.tasks.includes('chop')){stall.lay('near',t,1600);if(z)stall.lay('neard',z.texture,1600)}}).catch(e=>console.warn('sharp',e)).finally(()=>setTimeout(()=>{N.busy=0},N.on?0:4e3))}
   else if(N.on){const to=N.v===cur?sm(own*.85,own*1.1,pxd):0;U.inA.value+=cl(to-U.inA.value,-dt*2,dt*2);U.inD.value=N.z&&U.inA.value>.6?1:0;return want.ppd/pxd}return 0};
- const apply=v=>{cur=v;for(const k in views){const q=views[k];if(q!==v&&q.lazy)q.suns.forEach((t,j)=>{if(t){t.dispose();q.suns[j]=undefined;delete q.busy[j]}})}const[a,b]=v.tiles,z=(q,t)=>q.value.set(t.u0,1/(t.u1-t.u0),t.depth.image.width,t.depth.image.height);U.skyA.value=a.sky;U.depA.value=a.depth;z(U.ta,a);U.skyB.value=b?b.sky:a.sky;U.depB.value=b?b.depth:a.depth;z(U.tb,b||a);U.spl.value=b?v.split:2;U.LE.value=v.lamplight||-1;U.gm.value=v.gam||2;U.lamp.value=v.lamp||blank;U.eye.value.copy(v.eye);U.ang.value.set(v.head0,v.lonr,v.lor,v.hir);U.px.value.set(1/v.w,1/v.h);{const q=v.warp;q?U.wp.value.set(q[0]*R,q[1]*R,q[2],q[3]):U.wp.value.set(v.lor-1,v.hir+1,0,1);if(!q)U.wp.value.set(v.lor,v.hir,0,1)}U.k.value.set(v.smax,v.rmax,v.lmax||1);cam.position.copy(v.eye);U.indoor.value=v.n==='room'?1:0};
+ const sheets=v=>{const[a,b]=v.tiles,z=(q,t)=>q.value.set(t.u0,1/(t.u1-t.u0),t.depth.image.width,t.depth.image.height);U.skyA.value=a.sky;U.depA.value=a.depth;z(U.ta,a);U.skyB.value=b?b.sky:a.sky;U.depB.value=b?b.depth:a.depth;z(U.tb,b||a);};
+ const apply=v=>{cur=v;for(const k in views){const q=views[k];if(q!==v&&q.lazy)q.suns.forEach((t,j)=>{if(t){t.dispose();q.suns[j]=undefined;delete q.busy[j]}})}sheets(v);const b=v.tiles[1];U.spl.value=b?v.split:2;U.LE.value=v.lamplight||-1;U.gm.value=v.gam||2;U.lamp.value=v.lamp||blank;U.eye.value.copy(v.eye);U.ang.value.set(v.head0,v.lonr,v.lor,v.hir);U.px.value.set(1/v.w,1/v.h);{const q=v.warp;q?U.wp.value.set(q[0]*R,q[1]*R,q[2],q[3]):U.wp.value.set(v.lor-1,v.hir+1,0,1);if(!q)U.wp.value.set(v.lor,v.hir,0,1)}U.k.value.set(v.smax,v.rmax,v.lmax||1);cam.position.copy(v.eye);U.indoor.value=v.n==='room'?1:0};
 
  // ---- the sky's clock
  // the village runs on UK time, so his day matches yours
@@ -306,6 +313,8 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
   const as=r.shadowMap.autoUpdate,tm=r.toneMapping,env=scene.environment;r.shadowMap.autoUpdate=false;r.toneMapping=THREE.NoToneMapping;scene.environment=null;r.setRenderTarget(sRT);r.setClearColor(0xffffff,1);r.clear();r.render(scene,sCam);r.setRenderTarget(null);scene.environment=env;r.toneMapping=tm;r.shadowMap.autoUpdate=as;for(const[m,q]of swap)m.material=q;hide.forEach((q,i)=>q.visible=vis[i])};
  const dMat=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:THREE.DoubleSide});
 
+ // every drawing program is prepared side by side on the graphics chip, not one at a time in the middle of the first picture
+ world.prepare=async()=>{if(self.NOPREP)return;const t=r.getRenderTarget();try{r.setRenderTarget(world.film>.001||FX.k>.001?FX.main:null);const p=r.compileAsync(scene,cam);r.setRenderTarget(t);await Promise.race([p,new Promise(q=>setTimeout(q,6e3))])}catch(e){r.setRenderTarget(t);console.warn('prepare',e)}};
  world.frame=dt=>{
   dt=Math.max(.0001,Math.min(dt,.06));const T=U.t.value+=dt;if(cw&&ch&&(cw!==vw||ch!==vh)){vw=cw;vh=ch;r.setSize(vw,vh,false);cam.aspect=vw/vh}
   if(!cur)return;work();light();const here=world.area===VIEWS[world.view].area;man.visible=here;
