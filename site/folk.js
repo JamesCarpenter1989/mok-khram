@@ -1,13 +1,13 @@
 // The other people who live here: Grandma, and Fah when she comes. Each stands or sits in one place at a time and is alive there:
 // breathing, blinking, looking about, sewing. Where they are follows the clock, the date and, for Fah, how things stand with Leng.
 import*as THREE from'three';
-import{today}from'./day.js?v=1798590283';
+import{today}from'./day.js?v=1798614588';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ease=(d,r)=>1-Math.exp(-d*r),X=V(1),Y=V(0,1),Z=V(0,0,1);
 const seed=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}};
 const L=globalThis.FOLKL||{};
 export const SIZE={gran:.895,fah:.935};
 // p: where their hips (sitting) or feet (standing) are; y: height of the seat above the ground there
-export const SPOT={steps:{pose:'sit',p:[-1.36,-.83],abs:.755,yaw:-1.22,lean:.05,view:'house'},shop:{pose:'stand',p:[-10.50,10.06],yaw:2.05,view:'street'},outside:{pose:'sit',p:[-9.95,8.72],y:.33,yaw:1.95,view:'street',stool:1},beside:{pose:'sit',p:[-1.88,.09],y:.40,yaw:.0,view:'house'},call:{pose:'stand',p:[-9.40,8.42],yaw:1.72,view:'street'},...L.spot};
+export const SPOT={steps:{pose:'sit',p:[-1.36,-.83],abs:.755,open:[.46,.74],yaw:-1.22,lean:.05,view:'house'},shop:{pose:'stand',p:[-10.50,10.06],open:[.8,1],yaw:2.05,view:'street'},outside:{pose:'sit',p:[-9.95,8.72],y:.33,yaw:1.95,view:'street',stool:1},beside:{pose:'sit',p:[-1.88,.09],y:.40,yaw:.0,view:'house'},call:{pose:'stand',p:[-9.40,8.42],yaw:1.72,view:'street'},...L.spot};
 export const where={
  gran(h,d=today()){const r=seed('gran '+d),a=r(),b=r(),up=5.7+r()*.4,bed=20.4+r()*.5;if(h<up||h>bed)return null;if(h<8)return'steps';if(h<10.9)return a<.55?'shop':'outside';if(h<13.3)return'steps';if(h<15.6)return b<.5?'outside':'shop';if(h>16.6&&h<18.2&&r()<.55)return'shop';return'steps'},
  // she works in town, so a visit is an event; the closer they are the more often she rides up
@@ -27,11 +27,18 @@ export class Folk{
    if(n.isMesh){n.castShadow=n.receiveShadow=true;n.frustumCulled=false;for(const m of[].concat(n.material)){if(m.done)continue;m.done=1;m.envMapIntensity=.35;for(const k of['map','normalMap'])if(m[k])m[k].anisotropy=8;
     if(/^hair/i.test(m.name)){m.alphaToCoverage=true;m.alphaTest=.02;m.side=THREE.DoubleSide;m.color.multiplyScalar(o.who==='gran'?.62:.55);m.roughness=.5;m.onBeforeCompile=q=>{q.fragmentShader=q.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>\n{vec2 tx=vMapUv*vec2(textureSize(map,0));float lod=max(0.,.5*log2(max(dot(dFdx(tx),dFdx(tx)),dot(dFdy(tx),dFdy(tx)))));float a=diffuseColor.a*(1.+lod*.55);float w=max(fwidth(a),.02);diffuseColor.a=clamp((a-.32)/w+.5,0.,1.);}`)}}
     if(/^eye$/i.test(m.name)){m.envMapIntensity=1.1;m.color.set('#d9cfc8')}if(/^teeth/.test(m.name)){m.color.set('#a39a8c');m.envMapIntensity=.1}if(/^gums/.test(m.name)){m.color.multiplyScalar(.55);m.envMapIntensity=.1}if(/^skin/.test(m.name))m.color.setRGB(...(L.skin?.[o.who]||(o.who==='gran'?[.80,.80,.80]:[1,.97,.955])))}
-    this.ownOf(n.material,o.light)}});return A})()}
+    this.ownOf(n.material,o.light)}});
+  // the soft shade in folds, under the chin and between arm and body, as on him
+  try{const[ix,ab]=await(this.ao??=Promise.all([fetch('assets/ao_folk.json').then(q=>q.json()),fetch('assets/ao_folk.bin').then(q=>q.arrayBuffer())])),I=ix[o.who+'_'+pose];for(const n in I){const ms=[];f.traverse(q=>{if(q.isMesh&&(q.name===n||q.parent?.name===n))ms.push(q)});ms.forEach((m,k)=>{const q=I[n][k];if(!q||q[1]!==m.geometry.attributes.position.count)return console.warn('ao',o.who,n,k);m.geometry.setAttribute('aoV',new THREE.BufferAttribute(new Uint8Array(ab,q[0],q[1]),1,true));for(const t of[].concat(m.material))t.defines={...t.defines,VAO:''}})}}catch(e){this.ao=null;console.warn('ao',e)}
+  return A})()}
  // a plastic stool of her own, from the same set as the ones in the yard
  seat(s,y){const q=this.stool?.();if(!q)return;const g=this.st??=(()=>{const c=q.clone(true),b=new THREE.Box3().setFromObject(c),n=b.getSize(V()),m=b.getCenter(V()),w=new THREE.Group();c.visible=true;c.traverse(o=>o.visible=true);c.position.sub(V(m.x,b.min.y,m.z));w.add(c);w.userData.h=n.y;this.scene.add(w);return w})();const k=(s.y-.01)/g.userData.h;g.scale.set(k,k,k);g.position.set(s.p[0]-.05*Math.sin(s.yaw),y,s.p[1]-.05*Math.cos(s.yaw));g.rotation.y=s.yaw}
  // when somebody sits near him, the picture makes a little room for them
  room(man){let d=0;for(const o of this.all)if(o.g.visible&&o.at&&SPOT[o.at].view==='house'){const x=o.x-man.position.x;if(Math.abs(x)<1.7)d=Math.abs(x)>Math.abs(d)?x:d}return d*.42}
+ // how much of the open sky reaches that spot, by day and by lamplight, against the bench where Leng sits (measured in the village model)
+ open(o,day){const q=SPOT[o.at]?.open;return q?q[1]+(q[0]-q[1])*cl((day-.02)/.2):1}
+ // whoever is in this picture, for the light
+ seen(view){return this.all.find(o=>o.g.visible&&o.at&&SPOT[o.at].view===view)||null}
  hears(k){const o=this.all.find(q=>q.who===k),m=globalThis.W;return!!o?.at&&SPOT[o.at].view===this.view&&m?.st?.mode!=='sleep'}
  speaks(k,on){for(const o of this.all)o.talk=on&&o.who===k?1:0}
  about(){const p=k=>this.all.find(o=>o.who===k)?.at,g=p('gran'),f=p('fah'),near=a=>a&&SPOT[a].view===this.view;return`${g?` Grandma is ${SAYS[g]}${near(g)?', close enough to hear him':''}.`:' Grandma is indoors.'}${f?` Fah is here right now, ${SAYS[f]}${near(f)?', a few steps from him, so he keeps his voice down about her':''}.`:''}`}
