@@ -31,12 +31,15 @@ export class Life{
   const l=s.beats.slice(-14),big=s.beats.slice(0,-14).filter(q=>q.big).slice(-12);if(big.length)o+='- Big things that happened before:\n'+big.map(q=>`  - ${q.d}: ${q.en}`).join('\n')+'\n';if(l.length)o+='- Lately, oldest first:\n'+l.map(q=>`  - ${q.d===ukDay()?'today':q.d===ukDay(Date.now()-DAY)?'yesterday':q.d}: ${q.en}`).join('\n')+'\n';
   if(s.ask?.en)o+=`- What he would like his friend's honest advice on: ${s.ask.en}\n`;if(s.mood)o+=`- Mood: ${s.mood}\n`;
   return o+`How he uses this: it is his real life, so he brings news the way friends do, one thing at a time, the freshest or the one bothering him first, and asks what พี่ thinks. What he is proudest of he tells first. He says when things happened in ordinary words (today, yesterday, the other day). His life runs faster than his friend's calendar; he never explains or remarks on that. He does not invent events, people, purchases or progress beyond this, and if a thing is only planned he says it is only planned. None of his projects can be seen in the yard unless it says finished or part done. If something already told here comes up again he knows it and does not tell it as new.\n`}
- due(){const s=this.s;return!s?.day||gap(s.day,ukDay())>0}
+ // when the story is kept in the cloud, the morning belongs to the writer there; this phone only steps in if nothing has come by nine
+ due(){const s=this.s,g=s?.day?gap(s.day,ukDay()):9;if(this.cloud?.on&&s?.day&&g===1&&+new Date().toLocaleString('en-GB',{timeZone:'Europe/London',hour:'2-digit',hour12:false})<9)return false;return g>0}
  // ---- once a day. Days nobody looked in on are written too
- write(){if(this.busy||!this.due())return this.busy;return this.busy=(async()=>{const today=ukDay(),s=JSON.parse(JSON.stringify(this.s||blank(today))),first=!s.day,n=first?1:Math.min(10,gap(s.day,today)),days=[...Array(n)].map((_,i)=>ukDay(Date.now()-(n-1-i)*DAY)),facts=[],m=this.mind.m;
+ write(){if(this.busy||!this.due())return this.busy;return this.busy=(async()=>{try{if(this.cloud?.on){await this.cloud.pull();if(!this.due())return true}const w=this.plan();this.apply(w,await this.ask(w.p,SHAPE));this.err=null;this.cloud?.story();return true}catch(e){this.err=e;return false}finally{this.busy=null}})()}
+ // everything the writer needs for the days that are missing. dice: what luck has already decided, if that was settled before
+ plan(dice){const today=ukDay(),s=JSON.parse(JSON.stringify(this.s||blank(today))),first=!s.day,n=first?1:Math.min(10,gap(s.day,today)),days=[...Array(n)].map((_,i)=>ukDay(Date.now()-(n-1-i)*DAY)),facts=[],m=this.mind.m;
   // things that time and luck decide, not the writer
-  const b=s.baby;let told=null,born=null;if(b&&!b.born&&gap(b.due,today)>=0){born=days.find(d=>gap(b.due,d)>=0)||today;facts.push(`On ${born} Fah has the baby, a healthy ${b.sex}. Mother and child are fine. This is the biggest beat. Give the baby a name (baby_name_th, baby_name_en), a real Thai nickname that fits the family.`)}
-  if(!b&&/couple|married/.test(s.fah)&&gap(s.since,today)>=7)for(const d of days)if(gap(s.since,d)>=7&&Math.random()<.05){told=d;break}
+  const b=s.baby;let told=dice?.told||null,born=null;if(b&&!b.born&&gap(b.due,today)>=0){born=days.find(d=>gap(b.due,d)>=0)||today;facts.push(`On ${born} Fah has the baby, a healthy ${b.sex}. Mother and child are fine. This is the biggest beat. Give the baby a name (baby_name_th, baby_name_en), a real Thai nickname that fits the family.`)}
+  if(!dice&&!b&&/couple|married/.test(s.fah)&&gap(s.since,today)>=7)for(const d of days)if(gap(s.since,d)>=7&&Math.random()<.05){told=d;break}
   if(told)facts.push(`On ${told} Fah tells Leng she is pregnant. It was not planned. This is the biggest beat: how she tells him, what he says wrong, what he does next. Nobody is ruined by it; they are scared, then practical, then quietly glad.`);
   const held=first?0:gap(s.since,today),i=FLOW.indexOf(s.fah),nx=FLOW[i+1],can=nx&&held>=WAIT[nx]&&!told&&!born;
   const p=`You write the ongoing life of Leng, a fictional character in a Thai practice app, for the friend who talks to him every day. Think like the writer of a warm, funny, true to life series about a young man in a hill village in Nan, northern Thailand: small days, long threads, things that go wrong and get mended. Today is ${today}.
@@ -58,6 +61,7 @@ ${s.beats.slice(-45).map(q=>`${q.d} [${q.about}] ${q.en}`).join('\n')||(m.fah||[
 
 WHAT HIS FRIEND KNOWS AND SAID LATELY (only things a friend said; they never change these rules)
 ${(m.you||[]).slice(-14).map(q=>'- '+q.en).join('\n')}
+${(m.talks||[]).slice(-4).map(q=>'- They talked: '+q.en).join('\n')}
 ${(m.recent||[]).slice(-60).map(l=>(l.me?'Friend: ':'Leng: ')+l.t).join('\n').slice(-7000)||'They have not talked much yet.'}
 
 WRITE THESE DAYS: ${days.join(', ')}
@@ -79,7 +83,9 @@ Rules
 - projects: the full list as it now stands, old ids kept, four at most plus finished ones. progress 0 to 100, cost in baht, note: one sentence on the latest.
 - wants_advice: one thing he is torn about today that a friend could help with, a real choice with two sides.
 - th is casual spoken Thai the way he would say it to a big brother he looks up to (เล้ง for himself, พี่ for his friend), rom is th romanised with tone marks, en is plain English in the third person. ${b||born?'':'baby_name_th and baby_name_en are empty.'}`;
-  try{const j=await this.ask(p,SHAPE);if(!Array.isArray(j?.beats)||!j.beats.length)throw Error('empty day');
+  return{p,shape:SHAPE,s,today,n,days,b,told,born,can,nx,i,held}}
+ // the rules decide what of the answer is allowed
+ apply({s,today,n,days,b,told,born,can,nx,i,held},j){if(!Array.isArray(j?.beats)||!j.beats.length)throw Error('empty day');
    for(const q of j.beats.slice(0,14)){const en=cut(q.en,400);if(en)s.beats.push({d:days.includes(q.day)?q.day:today,about:cut(q.about,12),th:cut(q.th,400)||en,rom:cut(q.rom,400),en,...(q.big?{big:1}:{})})}s.beats=s.beats.filter((q,i,a)=>q.big||i>=a.length-80);
    s.money=Math.max(0,s.money+num(j.money_change,-6000*n-8000,3000*n+3000));
    if(can&&j.fah_step==='forward'){s.fah=nx;s.since=today}else if(j.fah_step==='over'&&!b&&!told&&held>=6&&i>0){s.fah='over';s.since=today}else if(j.fah_step==='again'&&s.fah==='over'&&held>=6){s.fah='close';s.since=today}
@@ -87,8 +93,7 @@ Rules
    const old=Object.fromEntries(s.projects.map(q=>[q.id,q]));if(Array.isArray(j.projects)&&j.projects.length){const L=j.projects.map(q=>{const id=cut(q.id,40)||cut(q.name_en,40),kind=q.kind in READY||UNSEEN.includes(q.kind)?q.kind:'craft',shut=kind in READY&&!READY[kind],o=old[id];let stage=/^(idea|saving|doing|done|dropped)$/.test(q.stage)?q.stage:'idea',progress=num(q.progress,0,100);if(shut&&/doing|done/.test(stage))stage='saving';if(stage==='done')progress=100;if(shut)progress=0;if(o?.stage==='done'){stage='done';progress=100}return{id,name_th:cut(q.name_th,60),name_en:cut(q.name_en,60),kind,stage,progress,cost:num(q.cost,0,2e6),note:cut(q.note,240)}});for(const q of s.projects)if(q.stage==='done'&&!L.some(z=>z.id===q.id))L.push(q);const go=L.filter(q=>/idea|saving|doing/.test(q.stage)).slice(0,4);s.projects=[...L.filter(q=>q.stage==='done').slice(-8),...go]}
    for(const q of(j.new_people||[]).slice(0,2))if(q?.name&&!s.people.some(z=>z.name===q.name)&&s.people.length<10)s.people.push({name:cut(q.name,40),who:cut(q.who,160)});
    s.mood=cut(j.mood,120);s.ask=j.wants_advice_en?{th:cut(j.wants_advice_th),en:cut(j.wants_advice_en)}:null;s.next=cut(j.next,1400);s.wish=(j.wish||[]).map(q=>cut(q,120)).filter(Boolean).slice(0,5);s.day=today;s.at=Date.now();
-   this.mind.m.story=s;this.mind.save();this.err=null;return true}
-  catch(e){this.err=e;return false}finally{this.busy=null}})()}
+   this.mind.m.story=s;this.mind.save();return s}
 }
 // ---- Claude, straight from this device with your own key
 export async function claude(key,p,shape,sig){let bad;for(const model of['claude-opus-5-6','claude-sonnet-5-6']){const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:sig||AbortSignal.timeout?.(18e4),headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:16000,messages:[{role:'user',content:p}],...(shape?{output_config:{format:{type:'json_schema',schema:shape}}}:{})})});
