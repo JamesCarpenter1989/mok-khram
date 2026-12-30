@@ -1,14 +1,14 @@
 // Baan Mok Khram, live. Each place is a path-traced panorama split into layers (skylight, 16 sun positions, lamps, depth),
 // so the sun, clouds, moon, mist and lamps change in real time while live 3D people, animals and cloth stand inside it.
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798656564';
-import {Garment,Washing} from './cloth.js?v=1798656564';
-import {Animals} from './animals.js?v=1798656564';
-import {Folk} from './folk.js?v=1798656564';
-import {Stall} from './stall.js?v=1798656564';
-import {Film} from './film.js?v=1798656564';
-import {Cook,COOK} from './cook.js?v=1798656564';
-import {Fix,FIX,way} from './fix.js?v=1798656564';
+import {Body} from './body.js?v=1798662641';
+import {Garment,Washing} from './cloth.js?v=1798662641';
+import {Animals} from './animals.js?v=1798662641';
+import {Folk} from './folk.js?v=1798662641';
+import {Stall} from './stall.js?v=1798662641';
+import {Film} from './film.js?v=1798662641';
+import {Cook,COOK} from './cook.js?v=1798662641';
+import {Fix,FIX,way} from './fix.js?v=1798662641';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // measured light can dip below zero on the side facing away: keep the soft light that always reaches in there
 THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(/(vec3 shGetIrradianceAt[\s\S]*?)return result;/,'$1return max(result,shCoefficients[0]*.886227*.34);');
@@ -172,7 +172,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
  total+=6;const V0=await js('ground.json'),F0=await js('ground_farm.json'),clips=await js('clips.json'),LB=await js('light.json');const Hv=grid(V0.x0!==undefined?V0:{x0:-9,y0:-3.4,d:.25,h:V0.h}),Hf=grid(F0),H=(x,z)=>world.area==='farm'?Hf(x,z):world.area==='room'?0:Hv(x,z);
  const ownOf=(m,u)=>{for(const q of[].concat(m)){if(!q.isMeshStandardMaterial||q.defines?.OWN!==undefined)continue;const k0=q.customProgramCacheKey(),pr=q.onBeforeCompile;q.defines={...q.defines,OWN:''};q.onBeforeCompile=(s,r)=>{pr?.call(q,s,r);s.uniforms.own=u};q.customProgramCacheKey=()=>'own'+k0}};
  const LS={v:new THREE.Vector3(1,1,1)},lengLight={value:LS.v},propLight={value:new THREE.Vector3(1,1,1)},washLight={value:new THREE.Vector3(1,1,1)};
- const world={task:'rake',view:'house',area:'village',look:{road:-.12,sun:1,sky:1.08,haze:.45,blue:.6,con:1.16,sat:1.06,ex:.93,bloom:.45,key:.42,fill:.92,env:.3,eve:1,air:+/[?&]look=new/.test(self.location?.search||'')},user:0,yaw:0,pitch:0,zoom:0,events:[],onEvent:()=>{},hour:null,place:PLACE,views};
+ const world={task:'rake',view:'house',area:'village',look:{road:-.12,sun:1,sky:1.08,haze:.45,blue:.6,con:1.16,sat:1.06,ex:.93,bloom:.45,key:.42,fill:.92,env:.3,eve:1,air:+!/[?&]look=old/.test(self.location?.search||'')},user:0,yaw:0,pitch:0,zoom:0,events:[],onEvent:()=>{},hour:null,place:PLACE,views};
  const gust=(x,y,z,t,o)=>{const g=(.45+.9*sm(.1,.8,.5+.5*Math.sin(x*.32-t*.62+Math.sin(z*.4+t*.21)*1.3))*(.6+.4*Math.sin(t*.37)))*U.wind.value*(world.area==='room'?.05:1);o[0]=(1.5+.5*Math.sin(t*2.1+x*2.4+z))*g;o[1]=.25*Math.sin(t*1.7+x*3)*g;o[2]=(.75*Math.sin(t*1.13+x*1.1)+.35*Math.sin(t*3.3+z*2+y*3))*g};
 
  const cook=new Cook(scene,{ownOf,light:propLight,H:Hv,U,cam,r});world.cook=cook;const fix=new Fix(scene,{ownOf,light:lengLight,H:Hv});world.fix=fix;
