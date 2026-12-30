@@ -1,14 +1,14 @@
 // Baan Mok Khram, live. Each place is a path-traced panorama split into layers (skylight, 16 sun positions, lamps, depth),
 // so the sun, clouds, moon, mist and lamps change in real time while live 3D people, animals and cloth stand inside it.
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798666755';
-import {Garment,Washing} from './cloth.js?v=1798666755';
-import {Animals} from './animals.js?v=1798666755';
-import {Folk} from './folk.js?v=1798666755';
-import {Stall} from './stall.js?v=1798666755';
-import {Film} from './film.js?v=1798666755';
-import {Cook,COOK} from './cook.js?v=1798666755';
-import {Fix,FIX,way} from './fix.js?v=1798666755';
+import {Body} from './body.js?v=1798667186';
+import {Garment,Washing} from './cloth.js?v=1798667186';
+import {Animals} from './animals.js?v=1798667186';
+import {Folk} from './folk.js?v=1798667186';
+import {Stall} from './stall.js?v=1798667186';
+import {Film} from './film.js?v=1798667186';
+import {Cook,COOK} from './cook.js?v=1798667186';
+import {Fix,FIX,way} from './fix.js?v=1798667186';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // measured light can dip below zero on the side facing away: keep the soft light that always reaches in there
 THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(/(vec3 shGetIrradianceAt[\s\S]*?)return result;/,'$1return max(result,shCoefficients[0]*.886227*.34);');
@@ -388,9 +388,9 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),old=cur.was&&!stall.stage?cur.was:null,mid=old?-old.head*R:-cur.head0,lonr=old?old.lon*R:cur.lonr;
   const limAt=f=>{const t=Math.tan(f*R/2),a=Math.abs(world.pitch);return Math.max(0,lonr-Math.atan2(t*cam.aspect,Math.max(.05,Math.cos(a)-Math.sin(a)*t))*1.03)};
   if(!world.user&&!busyHand()&&!world.hold){const rel=wrap(world.yaw-mid),to=cl(wrap(ty-mid),-limAt(fov),limAt(fov)); // measured from the middle of the picture, so it never turns through the side that is not there
-   if(world.snap){world.yaw=mid+to;world.pitch=tp;world.yv=world.pv=0}
+   if(world.snap){world.yaw=mid+to;world.pitch=tp;world.yv=world.pv=world.ldv=0}
    else{// lead him a little while he walks, so there is room in front of him
-    const want=route&&world.lx!=null?cl(wrap(ty-world.lx)/Math.max(dt,1e-3),-.7,.7):0;world.tv=(world.tv||0)+((want)-(world.tv||0))*(1-Math.exp(-dt*3));const spring=(x,v,t,w,mx)=>{v+=(w*w*(t-x)-2*w*v)*dt;v=cl(v,-mx,mx);return[x+v*dt,v]};const w=route?2.6:1.9;let[a,av]=spring(rel,world.yv||0,cl(to+world.tv*2.35/w,-limAt(fov),limAt(fov)),w,.78),[p,pv]=spring(world.pitch,world.pv||0,tp,w,.5);world.yaw=mid+a;world.yv=av;world.pitch=p;world.pv=pv}}else world.yv=world.pv=0;
+    const want=route&&world.lx!=null?cl(wrap(ty-world.lx)/Math.max(dt,1e-3),-.7,.7):0;world.ldv=(world.ldv||0)+(want-(world.ldv||0))*(1-Math.exp(-dt*3));const spring=(x,v,t,w,mx)=>{v+=(w*w*(t-x)-2*w*v)*dt;v=cl(v,-mx,mx);return[x+v*dt,v]};const w=route?2.6:1.9;let[a,av]=spring(rel,world.yv||0,cl(to+world.ldv*2.35/w,-limAt(fov),limAt(fov)),w,.78),[p,pv]=spring(world.pitch,world.pv||0,tp,w,.5);world.yaw=mid+a;world.yv=av;world.pitch=p;world.pv=pv}}else world.yv=world.pv=0;
   world.lx=ty;world.quick=Math.max(0,(world.quick||0)-dt*.25);const zk=world.quick>0||(world.zr!==1.7&&Math.abs(world.zoomTo/world.scale-1)>.002)?14:1.5;cf+=(fov-cf)*(world.snap?1:1-Math.exp(-dt*zk));world.snap=0;cf=Math.min(cf,ZMAX());if(world.hold)cf=world.hold.fov(cam.aspect);cam.fov=cf;const hv=cf*R/2,lim=limAt(cf);pan(dt,lim,cur.lor+hv*1.03,cur.hir-hv*1.03,wrap,mid);world.yaw=mid+cl(wrap(world.yaw-mid),-lim,lim);world.pitch=cl(world.pitch,cur.lor+hv*1.03,cur.hir-hv*1.03);
   if(world.hold){world.yaw=world.hold.yaw;world.pitch=world.hold.pitch;glide=null} // the launch picture never moves
   const sway=world.sway=world.hold?0:Math.min(1,(world.sway||0)+dt*.4);cam.rotation.set(world.pitch+Math.sin(T*.31)*.0014*sway,world.yaw+Math.sin(T*.23)*.0018*sway,0);cam.position.copy(ey);cam.updateProjectionMatrix();cam.updateMatrixWorld();
