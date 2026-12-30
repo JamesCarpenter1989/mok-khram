@@ -1,6 +1,6 @@
 // Every download of the village goes through here. It is never given up for being slow, only when nothing at all arrives for
 // a while; then it is dropped and asked for again. NET says how it is going, for the launch page and for faults in plain words.
-(()=>{const raw=self.fetch.bind(self),N=self.NET={bytes:0,at:performance.now(),again:0,files:0,bad:''},nap=ms=>new Promise(r=>setTimeout(r,ms));
+(()=>{const raw=self.fetch.bind(self),N=self.NET={raw,bytes:0,at:performance.now(),again:0,files:0,bad:''},nap=ms=>new Promise(r=>setTimeout(r,ms));
  self.fetch=async(u,o)=>{const url=new URL(u?.url||u,document.baseURI);if(url.origin!==location.origin||!url.pathname.includes('/assets/'))return raw(u,o);
   for(let k=0;;k++){const c=new AbortController();let t;const live=()=>{N.at=performance.now();clearTimeout(t);t=setTimeout(()=>c.abort(),k?15e3:10e3)};live();
    try{const a=await raw(url.href,{signal:c.signal,cache:k?'reload':'default'});if(a.status>=500)throw Error('busy '+a.status);if(!a.ok){clearTimeout(t);N.bad=a.status+' '+url.pathname.split('/').pop();return a}
