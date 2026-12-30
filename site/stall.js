@@ -2,7 +2,7 @@
 // Each stage is one file with its shape and the light measured at every point of it, in the same layers as the village picture (sky, sun by the hour,
 // lamps), so sun, cloud and evening fall on it exactly as on the ground beside it. Made by source/work_stall/prep.py and bake.py.
 import*as THREE from'three';
-import{BLOCK}from'./animals.js?v=1798664686';
+import{BLOCK}from'./animals.js?v=1798666755';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),HRS=[7,7.7,8.4,9.1,9.8,10.5,11.2,11.9,12.6,13.3,14,14.7,15.4,16.1,16.8,17.5],IND=[0,2,4,6,8,10,12,15];
 // nothing before the work has begun; a story that drops the plan leaves the ground as it was
 export const stageOf=s=>{const P=(s?.projects||[]).filter(q=>q.kind==='stall');if(P.some(q=>q.stage==='done'))return 4;const n=Math.max(0,...P.filter(q=>q.stage==='doing').map(q=>+q.progress||0));return n>=60?3:n>=30?2:n>=5?1:0};
