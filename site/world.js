@@ -1,14 +1,14 @@
 // Baan Mok Khram, live. Each place is a path-traced panorama split into layers (skylight, 16 sun positions, lamps, depth),
 // so the sun, clouds, moon, mist and lamps change in real time while live 3D people, animals and cloth stand inside it.
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798644607';
-import {Garment,Washing} from './cloth.js?v=1798644607';
-import {Animals} from './animals.js?v=1798644607';
-import {Folk} from './folk.js?v=1798644607';
-import {Stall} from './stall.js?v=1798644607';
-import {Film} from './film.js?v=1798644607';
-import {Cook,COOK} from './cook.js?v=1798644607';
-import {Fix,FIX,way} from './fix.js?v=1798644607';
+import {Body} from './body.js?v=1798651446';
+import {Garment,Washing} from './cloth.js?v=1798651446';
+import {Animals} from './animals.js?v=1798651446';
+import {Folk} from './folk.js?v=1798651446';
+import {Stall} from './stall.js?v=1798651446';
+import {Film} from './film.js?v=1798651446';
+import {Cook,COOK} from './cook.js?v=1798651446';
+import {Fix,FIX,way} from './fix.js?v=1798651446';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // measured light can dip below zero on the side facing away: keep the soft light that always reaches in there
 THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(/(vec3 shGetIrradianceAt[\s\S]*?)return result;/,'$1return max(result,shCoefficients[0]*.886227*.34);');
@@ -219,7 +219,7 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
  let route=null,heading=0,vel=0;
  const cut=k=>{route=null;vel=0;world.area=PLACE[k].area;st.mode=k;wear(PLACE[k].coat);place(k);if(body)body.last=body.from=null;garments.forEach(g=>g.first=true)};
  st.ground=(x,z)=>{if(st.mode==='sleep')return 0;const c=Math.cos(man.rotation.y),s=Math.sin(man.rotation.y);return H(man.position.x+x*c+z*s,man.position.z-x*s+z*c)-man.position.y};
- world.go=k=>{const was=world.task,a=PLACE[was],b=PLACE[k];if(k===world.task)return true;if(a.area!==b.area||b.area!=='village')return false;world.task=k;const f=[man.position.x,man.position.z];const eve=cook.g.visible||k==='cook',[Q,J]=fix.g.visible||k==='fix'?way(eve?EVE:PATH,eve?JEVE:JOIN):[eve?EVE:PATH,eve?JEVE:JOIN],j0=route?onPath(...f,Q):J[was],j1=J[k],pts=Q.filter((_,i)=>j1>j0?i>j0&&i<j1:i<j0&&i>j1);if(j1<j0)pts.reverse();if(!eve){if(!route&&was==='sit'&&j1>j0)pts.unshift(STEP);if(k==='sit'&&j0>j1)pts.push(STEP)}
+ world.go=k=>{const was=world.task,a=PLACE[was],b=PLACE[k];if(k===world.task)return true;if(a.area!==b.area||b.area!=='village')return false;world.task=k;const f=[man.position.x,man.position.z];const eve=cook.g.visible||k==='cook',[Q,J]=fix.g.visible||k==='fix'?way(eve?EVE:PATH,eve?JEVE:JOIN,was,k):[eve?EVE:PATH,eve?JEVE:JOIN],j0=route?onPath(...f,Q):J[was],j1=J[k],pts=Q.filter((_,i)=>j1>j0?i>j0&&i<j1:i<j0&&i>j1);if(j1<j0)pts.reverse();if(!eve){if(!route&&was==='sit'&&j1>j0)pts.unshift(STEP);if(k==='sit'&&j0>j1)pts.push(STEP)}
   // round the corners so he walks in curves
   const raw=[f,...pts,b.p].map(p=>V(p[0],0,p[1])),c=new THREE.CatmullRomCurve3(raw,false,'centripetal'),L=c.getLength();route={c,L,s:0};heading=man.rotation.y;st.to=k;st.mode='walk';{const v=PLACE[k].view;world.scaleBack();if(world.view!==v){world.view=v;world.onEvent('view')}}world.onEvent('walk');return true};
  world.cut=k=>{world.task=k;world.snap=1;world.scale=world.zoomTo=1;cut(k)};

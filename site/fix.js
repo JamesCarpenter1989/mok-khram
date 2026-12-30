@@ -1,19 +1,21 @@
 // Some afternoons he mends his motorbike instead of splitting wood: an old step-through on its stand, leg guard off, tools about.
 // Uses the same seat, hands and glances as the cooking (cook.js). world.js calls go, step, shade and frame.
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798644607';
-import {Cook} from './cook.js?v=1798644607';
-import * as Beasts from './animals.js?v=1798644607';
-import {day,today} from './day.js?v=1798644607';
+import {Body} from './body.js?v=1798651446';
+import {Cook} from './cook.js?v=1798651446';
+import * as Beasts from './animals.js?v=1798651446';
+import {day,today} from './day.js?v=1798651446';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Qn=()=>new THREE.Quaternion(),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a),mj=u=>{u=cl(u);return u*u*u*(10+u*(6*u-15))},sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},basis=(x,y,z)=>new THREE.Matrix4().makeBasis(x,y,z);
 const L=self.FIXL||{}; // only ever set by the test page
-export const FIX={p:L.p||[.55,2.40],yaw:L.yaw??-2.14,coat:'camo',area:'village',view:'house'};
+export const FIX={p:L.p||[-8.7,1.5],yaw:L.yaw??-.25,coat:'camo',area:'village',view:'house'};
 // the bike stands across in front of him, its left side towards him, a touch forward so the handlebar is clear of his face
 const D=.56,SEAT=-.24,BIKE=L.bike||[.08,D];
-const LOOSE={guard:[1.02,1.20,.5],toolbox:[.76,-.20,1.75],tin:[.40,-.12,0],pan:[.16,D-.02,0],ragc:[1.04,.10,.5],ratchet:[1.04,.18,.3],sp0:[.92,.04,1.35],sp1:[.96,.05,1.4],sp2:[1.0,.06,1.3],sp3:[1.035,.07,1.5]};
+const LOOSE={guard:[1.24,.70,.5],toolbox:[.76,-.20,1.75],tin:[.40,-.12,0],pan:[.16,D-.02,0],ragc:[1.04,.10,.5],ratchet:[1.04,.18,.3],sp0:[.92,.04,1.35],sp1:[.96,.05,1.4],sp2:[1.0,.06,1.3],sp3:[1.035,.07,1.5]};
 const grip=(p,hd,pn,s,c=1,o=[.92,.026],pinch=0)=>{hd=hd.normalize();pn=pn.addScaledVector(hd,-pn.dot(hd)).normalize();return{p,ac:s==='Left'?V().crossVectors(pn,hd):V().crossVectors(hd,pn),pn,c,o,pinch}};
-// the way round to his stool while the bike is out: past the back wheel, outside the big log
-export const way=(path,join)=>[[[.90,1.92],[.88,1.28],[.35,.94],...path.slice(1)],Object.assign(Object.fromEntries(Object.entries(join).map(([k,v])=>[k,v+2])),{fix:-.5,chop:1.5})];
+// the open ground left of the washing line. He walks in behind the bike, between it and the washing
+export const way=(path,join,at,to)=>{const n=path.length,P=path,IN=[[-6.05,1.60],[-7.2,1.26],[-8.0,1.08]];
+ if(at!=='fix'&&to!=='fix')return[P,join];const o=at==='fix'?to:at,i=P.findIndex(p=>p[0]===-5.05);
+ if(o==='shop')return[[...IN.slice().reverse(),[-5.45,2.35],...P.slice(i+2)],{fix:-.5,shop:n-i+.5}];return[[...P.slice(0,i+1),...IN],{...join,fix:i+3.5}]};
 {const P=Body.prototype,st=P.standPose,ge=P.gestures;P.standPose=function(t){return this.mode==='fix'&&this.fix?.ready?this.fix.pose(this,t):st.call(this,t)};P.gestures=function(dt,m){return ge.call(this,dt,m==='fix'?'rake':m)}} // talking, only the left hand moves
 const REST={spanner:[-.205,.742,-.055],driver:[-.300,.747,-.050]}; // his tools lie on the saddle between jobs
 export class Fix{

@@ -1,8 +1,8 @@
 // Evening cooking: a tao ang lo (bucket charcoal stove), black sticky rice in a cone steamer, then banana-leaf parcels on a wire grill.
 // Self-contained: adds its props, his movements, the glow of the coals, steam, sparks and sound. world.js only calls the few hooks listed at the end of this file.
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798644607';
-import * as Beasts from './animals.js?v=1798644607';
+import {Body} from './body.js?v=1798651446';
+import * as Beasts from './animals.js?v=1798651446';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Qn=()=>new THREE.Quaternion(),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a),mj=u=>{u=cl(u);return u*u*u*(10+u*(6*u-15))};
 // where he sits (his feet), and when. Rice steams first; from TOAST the parcels are on the coals.
 export const COOK={p:[-2.58,.64],yaw:.96,coat:'hmong',area:'village',view:'house'},FROM=18.3,TOAST=19.4,TO=20.6,OUT=22.2;
@@ -160,8 +160,9 @@ void main(){`).replace(/\n if\((lampC|e\.z)>\.001\)c\+=pow\([^\n]*/,s=>'\n vec3 
   // body
   const p=b.base('idle',b.ping('idle',.7),.42);p.cook=1;p.low=1;p.sit=1;p.lap=1;p.arms=1;p.kind='cook';const g0=man.position.y,seat=this.seatY+.219-g0,br=Math.sin(this.t*1.5)*.007,[ln,tw,sd]=this.key(A.b,t,3),k=1-Math.exp(-dt*7),q=this.post;q.lean+=(ln-q.lean)*k;q.twist+=(tw-q.twist)*k;q.side+=(sd-q.side)*k;
   const up=['Hips','Spine','Spine1','Spine2'],shake=(this.fanA||0)*.012*Math.sin((this.fanP||0)+.6);{ // if a hand cannot quite get there, he leans after it
-   const e=this.ex=this.ex||V(),m=V();let n=0;for(const s of['Left','Right']){const h=this.h[s];if(h.c==null||!h.want||h.w<.35||!b.wp?.[s+'Hand'])continue;const d=h.want.clone().sub(b.wp[s+'Hand']);if(d.length()>.004){m.addScaledVector(d,h.w);n++}}if(n){m.multiplyScalar(1/n);e.addScaledVector(m,1-Math.exp(-dt*9))}else e.multiplyScalar(Math.exp(-dt*1.6));if(e.length()>.42)e.setLength(.42)}
-  const ex=this.ex,ln2=cl(q.lean+ex.z*1.7-ex.y*.95,.1,1.05),sd2=cl(q.side+ex.x*1.5,-.42,.42);p.hips.set(sd2*.10,seat+.098-b.hipH,SEAT-.035+.10*Math.max(0,ln2-q.lean));b.bend(p,ln2+br-.05*b.tk+.010*Math.sin(this.t*.37),V(1,0,0),up);b.bend(p,q.twist+.03*Math.sin(this.t*.23)+shake,V(0,1,0),up.slice(1));b.bend(p,-sd2,V(0,0,1),up);
+   const e=this.ex=this.ex||V(),m=V();let n=0,far=0;for(const s of['Left','Right']){const h=this.h[s];if(h.c==null||!h.want||h.w<.35||!b.wp?.[s+'Hand'])continue;const d=h.want.clone().sub(b.wp[s+'Hand']),l=d.length(),g=sm(.35,.55,h.w);far=Math.max(far,l*g);m.addScaledVector(d,g*h.w*Math.max(0,l-.003)/Math.max(l,1e-5));n+=g} // the last few millimetres fade out: a hard limit here made him tremble
+   if(n)e.addScaledVector(m,(1-Math.exp(-dt*9))/Math.max(1,n));e.multiplyScalar(Math.exp(-dt*1.6*(1-sm(.001,.006,far))));if(e.length()>.42)e.setLength(.42)}
+  const ex=(this.es=this.es||V()).lerp(this.ex,1-Math.exp(-dt*16)),ln2=cl(q.lean+ex.z*1.7-ex.y*.95,.1,1.05),sd2=cl(q.side+ex.x*1.5,-.42,.42);p.hips.set(sd2*.10,seat+.098-b.hipH,SEAT-.035+.10*Math.max(0,ln2-q.lean));b.bend(p,ln2+br-.05*b.tk+.010*Math.sin(this.t*.37),V(1,0,0),up);b.bend(p,q.twist+.03*Math.sin(this.t*.23)+shake,V(0,1,0),up.slice(1));b.bend(p,-sd2,V(0,0,1),up);
   p.feet=[V(.215,0,.135),V(-.205,0,.085)];p.toe=[.50,-.52];p.tool={kind:'',axis:V(0,1,0),R:V(),L:V(),wr:0,wl:0};
   // eyes
   let w='fire';for(const[a,n]of A.w)if(t>=a)w=n;const S=this.lo({p:this.S,q:Qn()}).p,E={fire:()=>S.clone().add(V(0,.26,0)),mouth:()=>S.clone().add(V(-.14,.08,.08)),lid:()=>S.clone().add(V(0,.62,0)),rice:()=>S.clone().add(V(-.02,.55,.02)),grill:()=>S.clone().add(V(0,.29,0)),pot:()=>this.loc('pot').p.add(V(0,.15,0)),log:()=>V(-.48,.16,.02),road:()=>V(-1.6,1.0,3.4),dog:()=>this.dogP?this.dogP.clone().applyMatrix4(this.inv).add(V(0,.35,0)):V(.9,.3,1.6)};p.watch=this.look.lerp(E[w](),1-Math.exp(-dt*3.2)).clone();return p}
