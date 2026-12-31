@@ -152,7 +152,7 @@ export class Animals{
   // the tan dog goes up to the farm with him
   const tan=this.dogs[0],where=st.area==='farm'?'farm':'village';if(tan&&tan.area!==where){tan.area=where;const p=where==='farm'?[1.95,-.75]:[-1,2.6];tan.put(...p);tan.tx=p[0];tan.tz=p[1];tan.mode='look';tan.bed=null;tan.t=3}
   const far={x:99,z:99,v:0,yaw:0},big=[people?m:far,...this.dogs.filter(d=>d.area!=='farm')];
-  for(const a of this.all){const my=a.area||'village',on=area===my&&!(night&&a instanceof Bird);a.o.visible=on;if(!on)continue;const me=(my==='farm')===(st.area==='farm')&&st.mode!=='sleep'?m:far;a.step(Math.min(dt,.05),{T,H,area:my,night:night&&my==='village',man:me,big,dogs:this.dogs.filter(d=>(d.area||'village')===my),birds:my==='village'&&!night?this.birds:[],hot:E.h>10.5&&E.h<16})}}
+  for(const a of this.all){const my=a.area||'village',on=area===my&&!((night||E.h>18.8)&&a instanceof Bird);a.o.visible=on;if(!on)continue;const me=(my==='farm')===(st.area==='farm')&&st.mode!=='sleep'?m:far;a.step(Math.min(dt,.05),{T,H,area:my,night:night&&my==='village',man:me,big,dogs:this.dogs.filter(d=>(d.area||'village')===my),birds:my==='village'&&!night?this.birds:[],hot:E.h>10.5&&E.h<16})}}
  // jump straight to where they would be at this hour
  settle(E){const n=E.h>=20.5||E.h<5.6;for(const d of this.dogs)if(n&&d.area!=='farm'){d.bed=d.i?[-4.35,.75]:[-1.75,.28];d.mode='sleep';d.put(...d.bed);[d.tx,d.tz]=d.bed;d.li=1;d.sl=1;d.si=0;d.v=0}else if(!n&&d.mode==='sleep'){d.mode='look';d.t=2;d.li=0;d.sl=0}}
 }
