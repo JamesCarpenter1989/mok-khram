@@ -1,14 +1,14 @@
 // Baan Mok Khram, live. Each place is a path-traced panorama split into layers (skylight, 16 sun positions, lamps, depth),
 // so the sun, clouds, moon, mist and lamps change in real time while live 3D people, animals and cloth stand inside it.
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798753427';
-import {Garment,Washing} from './cloth.js?v=1798753427';
-import {Animals} from './animals.js?v=1798753427';
-import {Folk} from './folk.js?v=1798753427';
-import {Stall} from './stall.js?v=1798753427';
-import {Film} from './film.js?v=1798753427';
-import {Cook,COOK} from './cook.js?v=1798753427';
-import {Fix,FIX,way} from './fix.js?v=1798753427';
+import {Body} from './body.js?v=1798755388';
+import {Garment,Washing} from './cloth.js?v=1798755388';
+import {Animals} from './animals.js?v=1798755388';
+import {Folk} from './folk.js?v=1798755388';
+import {Stall} from './stall.js?v=1798755388';
+import {Film} from './film.js?v=1798755388';
+import {Cook,COOK} from './cook.js?v=1798755388';
+import {Fix,FIX,way} from './fix.js?v=1798755388';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // measured light can dip below zero on the side facing away: keep the soft light that always reaches in there
 THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(/(vec3 shGetIrradianceAt[\s\S]*?)return result;/,'$1return max(result,shCoefficients[0]*.886227*.34);');
@@ -294,13 +294,13 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
  let lit=1;const n2=(x,y)=>{const h=(a,b)=>{let u=Math.imul(a|0,1597334677)^Math.imul(b|0,3812015801|0);u=Math.imul(u^(u>>>15),2246822519|0);u^=u>>>13;return(u>>>8)/16777216},i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,a=f*f*(3-2*f),b=g*g*(3-2*g);return mix(mix(h(i,j),h(i+1,j),a),mix(h(i,j+1),h(i+1,j+1),a),b)},fb=(x,y)=>{let s=0,a=.5;for(let i=0;i<5;i++){s+=a*n2(x,y);[x,y]=[1.6*x-1.2*y+7,1.2*x+1.6*y+7];a*=.5}return s},cloud=(x,z)=>{const w=U.wt.value*.00016,p=x*.0016-4.88+w,q=z*.0016+31.97+w*.35;return sm(1.02-U.cover.value,1.24-U.cover.value,(fb(p,q)+.35*fb(p*3.1+3,q*3.1+3)-.17)*1.22)};
 
  // looking around: one finger moves a target, the camera glides after it and coasts a little when you let go. There is no zoom.
- // The page listens for double taps itself (that starts the microphone)
+ // Holding still is for talking: the page listens for that itself
  world.scale=1;world.zoomTo=1;const ZMIN=12,ZMAX=()=>Math.min(105,((cur?cur.hir-cur.lor:2.1)/R)/1.05);let auto=46;const fing=new Map();let glide=null,lead=null;const busyHand=()=>fing.size>0||!!glide;
  // the zoom follows the fingers quickly, and drifts back slowly when he sets off for another task
  world.scaleBack=()=>{world.zoomTo=1;world.zr=1.7;world.user=0;glide=null};
  const grab=()=>{lead=null;if(fing.size===1){const[id,p]=[...fing][0];lead={id,x:p[0],y:p[1],t:p[2],far:0};glide={y:world.yaw,p:world.pitch,vy:0,vp:0,on:1}}else glide=null};
  canvas.style.touchAction='none';canvas.addEventListener('pointerdown',e=>{fing.set(e.pointerId,[e.clientX,e.clientY,e.timeStamp]);try{canvas.setPointerCapture(e.pointerId)}catch{}grab()});
- canvas.addEventListener('pointermove',e=>{const f=fing.get(e.pointerId);if(!f)return;f[0]=e.clientX;f[1]=e.clientY;f[2]=e.timeStamp;
+ canvas.addEventListener('pointermove',e=>{const f=fing.get(e.pointerId);if(!f)return;if(world.held){lead=null;glide=null;return}f[0]=e.clientX;f[1]=e.clientY;f[2]=e.timeStamp;
   if(fing.size>1)return; // no zoom: he is always seen from the distance the scene was made for
   if(!lead||!glide)return;if(!lead.far){if(Math.hypot(e.clientX-lead.x,e.clientY-lead.y)<6)return;lead.far=1;lead.x=e.clientX;lead.y=e.clientY;lead.t=e.timeStamp;return} // a tap is not a turn
   const k=2*Math.tan(cam.fov*R/2)/(vh||innerHeight),dx=(e.clientX-lead.x)*k,dy=(e.clientY-lead.y)*k,dt=Math.max(4,e.timeStamp-lead.t)/1000,a=1-Math.exp(-dt*28);glide.y+=dx;glide.p+=dy;glide.vy+=(dx/dt-glide.vy)*a;glide.vp+=(dy/dt-glide.vp)*a;lead.x=e.clientX;lead.y=e.clientY;lead.t=e.timeStamp;world.user=10});
