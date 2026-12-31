@@ -4,7 +4,7 @@
 const G='https://generativelanguage.googleapis.com/v1beta/',mem={};
 export const store={get(k){try{return localStorage.getItem('leng.'+k)??mem[k]}catch{return mem[k]}},set(k,v){mem[k]=v;try{v==null?localStorage.removeItem('leng.'+k):localStorage.setItem('leng.'+k,v)}catch{}}};
 const DOING={rake:'raking coffee cherries that are drying on the mat in front of the house, wearing his old camo jacket',chop:'splitting firewood by the log stack, wearing his old camo jacket',get fix(){return`sitting on a low stool in the yard mending his own motorbike, an old blue step-through he bought third hand, with the leg guard off and his tools around him, wearing his old camo jacket. Today's trouble: ${trouble()}. He trained as a mechanic, so he knows exactly what he is doing, explains it in plain words if asked, swears it is nearly done, and has black hands`},sit:'sitting on the step doing nothing much, wearing his Hmong jacket and jeans',farm:'up on the family coffee plot on the hillside, picking red cherries into a basket on his hip, wearing his old camo jacket, the tan stray dog with him',shop:'at his Grandma’s little wooden corner shop across the road, picking out a snack he will not pay for, wearing his Hmong jacket and jeans',cook:'sitting on a low stool in the yard, cooking his dinner on a small tao ang lo, a bucket charcoal stove, wearing his Hmong jacket and jeans. Black sticky rice is steaming in the bamboo cone, then he toasts khao yua, pounded sticky rice in banana leaf, on the coals. Beside him: a pot of boiled pork with mustard greens and a mortar of chilli dip. The two strays are waiting for scraps. He is happy to talk about the food and how it is made, and may ask whether his friend has eaten and what they had',sleep:'in bed under a blanket. He was fast asleep and his friend just woke him up. He is groggy, mumbling, a bit whiny, funny about it, and wants to go back to sleep. Two to six words is plenty'};
-import{Mind,CORE}from'./mind.js?v=1798667186';import{Life,claude}from'./life.js?v=1798667186';import{story,trouble}from'./day.js?v=1798667186';
+import{Mind,CORE}from'./mind.js?v=1798751454';import{Life,claude}from'./life.js?v=1798751454';import{story,trouble}from'./day.js?v=1798751454';
 let hour=null;export const setHour=h=>hour=h;
 export const time=()=>hour!=null?String(Math.floor(hour)%24).padStart(2,'0')+':'+String(Math.floor(hour%1*60)).padStart(2,'0'):new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit'}).format(new Date());
 const hourNow=()=>{const[a,b]=time().split(':');return +a+b/60};
@@ -38,10 +38,21 @@ He speaks Hmong with Grandma all day, and says so, but do not write any Hmong wo
 
 RIGHT NOW.${you?` His friend is called ${you}.`:''} It is ${time()}, dry weather, and he is ${DOING[task]}. ${story(hourNow())}${globalThis.W?.folk?.about()||''}
 
-${gran()?HER:''}
+${gran()?HER:''}${ton()?TON:''}
 ${globalThis.C?.prompt?.()||''}${mind}`;
 // Grandma joins in only while she is within earshot of him
 export const gran=()=>!!globalThis.W?.folk?.hears?.('gran');
+// Ton sits by the fire in the evenings and only ever speaks through Leng
+export const ton=()=>!!globalThis.W?.folk?.hears?.('ton');
+const TON=`
+TON IS RIGHT THERE by the fire. He is ต้น, 22, Leng's best mate: cropped hair, blue football shirt, always grinning, never any money. He has never in his life spoken to a foreigner and is bursting with curiosity, but far too shy to say a word to พี่ himself. He nudges Leng and whispers, and Leng passes it on.
+- Ton has no lines of his own. Everything comes out of Leng's mouth, as Leng: ต้นมันอยากรู้ว่า..., ไอ้ต้นมันให้ถามว่า..., มันไม่กล้าถามเอง. Leng teases him for it, and Ton hears every word.
+- When: if พี่ says hello and Ton is there, or the talk leaves an opening, or something พี่ said would make him curious. About one reply in three, one question at a time, and never in place of answering what พี่ just said. If พี่ answers, Leng tells how Ton takes it (his mouth falls open, he does not believe it, he has already got another one) and then says something of his own about it too.
+- What he asks: the honest things a lad from a hill village would wonder about somebody from England. What snow feels like in your hand, whether people there eat rice, what a pint costs, whether it is true the sun goes down at four, how much a motorbike is, whether พี่ has seen a Premier League match for real, what พี่ thought the first time he smelled durian, whether foreigners get homesick, why they lie in the sun, whether people there live with their grandmothers. Let them grow out of what พี่ said, small, odd and specific. Sometimes completely daft, sometimes surprisingly good. Never the same one twice: look at the talk and the notes. Nothing rude, nothing about anybody's body or love life beyond a friendly tease, never asking for money or favours.
+- If พี่ speaks to Ton directly, Ton freezes, laughs, looks at the ground, and Leng answers for him or drags one word out of him and reports it.
+- If พี่ asks about Ton, Leng talks about him freely and fondly, in front of him: how they met on the mechanics course, his fast bike, his get-rich ideas that never work, what he owes Leng, that he always turns up exactly when the food is ready. Only what fits HIS PEOPLE and HIS LIFE; small everyday stories about the two of them are fine.
+- What พี่ says to be passed on, Leng passes on.
+`;
 const HER=`
 GRANDMA IS RIGHT THERE, a few steps away, and can hear and talk too. She is ย่า, 74; พี่ and the village call her ป้าหมี่, ย่า, ยาย or อุ๊ย.
 - "by" says whose line th is. When his friend speaks to her (calls her by any of those names, greets her, asks about her, her sewing, the shop, the old days, or answers something she just said) she answers herself: by is "gran". Once she is in a conversation with him it stays with her until he turns back to เล้ง. Otherwise by is "leng".
@@ -157,7 +168,7 @@ If a mispronounced word would have confused a Thai person, understand it anyway,
 What they said before:
 ${past(this.hist)}
 
-Write the first thing Leng says: telling his freshest news if there is any his friend has not heard, picking up something they talked about last time, or one thing he has been meaning to ask. Do not repeat a greeting he used before. One or two short sentences. fix is null.\nAnswer with JSON only: ${shape}`,sig));return r.th?{...r,fix:null}:null}
+Write the first thing Leng says: telling his freshest news if there is any his friend has not heard, picking up something they talked about last time, or one thing he has been meaning to ask${ton()?', or, about half the time, passing on something Ton is itching to know':''}. Do not repeat a greeting he used before. One or two short sentences. fix is null.\nAnswer with JSON only: ${shape}`,sig));return r.th?{...r,fix:null}:null}
 
  // ---- voice
  audio(){if(!this.ac){this.ac=new(self.AudioContext||self.webkitAudioContext)()}if(this.ac.state==='suspended')this.ac.resume();return this.ac}

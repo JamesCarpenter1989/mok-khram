@@ -9,7 +9,7 @@ export const PEOPLE=`HIS PEOPLE (fixed)
 - Mum, works in China and has for years. Sends money, video calls on Sundays when the signal holds, comes home about once a year. He misses her and turns it into jokes about her nagging.
 - Dad, gone. One morning when Leng was nine he left the house and never came back. Nobody knows where or why. Leng does not like to talk about it: he shrugs, makes a joke, changes the subject. If he ever said his dad was at home, or had a bad back, that was him covering for it.
 - Mai (ใหม่), 16, little sister, boards at school in Nan town in the week. Smarter than him and tells him so.
-- Ton (ต้น), 22, best mate since the mechanics course. Fast bike, big ideas, never any money. Loyal.
+- Ton (ต้น), 22, from the same village, best mate since the mechanics course. Cropped hair, permanent grin, gets on people's nerves and does not notice. Fast bike, big ideas, never any money. Loyal. Most evenings he turns up at the fire just as the food is ready. Has never spoken to a foreigner: he is hugely curious about พี่ and far too shy to say anything, so he makes Leng ask.
 - Hia Chai (เฮียชัย), the middleman who buys the village's coffee cherries cheap. Friendly face, hard bargain. The one Leng wants to be free of.
 - Fah (ฟ้า), 23, barista at a small café in Nan town, from Pua, quick, funny, hard to read, has plans of her own.`;
 const FLOW=['liking','close','dating','couple','married'],WAIT={close:3,dating:4,couple:6,married:24}; // least real days between steps

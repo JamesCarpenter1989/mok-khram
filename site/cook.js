@@ -1,13 +1,13 @@
 // Evening cooking: a tao ang lo (bucket charcoal stove), black sticky rice in a cone steamer, then banana-leaf parcels on a wire grill.
 // Self-contained: adds its props, his movements, the glow of the coals, steam, sparks and sound. world.js only calls the few hooks listed at the end of this file.
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798667186';
-import * as Beasts from './animals.js?v=1798667186';
+import {Body} from './body.js?v=1798751454';
+import * as Beasts from './animals.js?v=1798751454';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Qn=()=>new THREE.Quaternion(),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a),mj=u=>{u=cl(u);return u*u*u*(10+u*(6*u-15))};
 // where he sits (his feet), and when. Rice steams first; from TOAST the parcels are on the coals.
 export const COOK={p:[-2.58,.64],yaw:.96,coat:'hmong',area:'village',view:'house'},FROM=18.3,TOAST=19.4,TO=20.6,OUT=22.2;
 // things standing about, measured from his feet: x to his left, z ahead, r turn
-const SEAT=-.24,AT={stove:[0,.42],log:[-.50,-.05],bag:[-.62,-.46],potRest:[.345,.375]},WORLD={gpot:[-1.79,.63,.5],mortar:[-2.72,1.17,2.9],ricebox:[-3.14,1.09,.6],tray:[-2.43,1.16,.35]};
+const SEAT=-.24,AT={stove:[0,.42],log:[-.50,-.05],bag:[-.62,-.46],potRest:[.345,.375]},WORLD={gpot:[-2.02,.40,.5],mortar:[-2.72,1.17,2.9],ricebox:[-3.14,1.09,.6],tray:[-2.43,1.16,.35]};
 const PARCEL=[[-.036,.036,.05],[.034,.040,-.08],[-.034,-.038,-.04],[.037,-.034,.09]].map(([a,b,r])=>{const x=a*1.75,w=-1.13,c=Math.cos(w),n=Math.sin(w);return[x*c+b*n,-x*n+b*c,r+w]}); // long sides lie the way the tongs come in
 const basis=(x,y,z)=>new THREE.Matrix4().makeBasis(x,y,z);
 
