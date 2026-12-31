@@ -1,13 +1,13 @@
 // The other people who live here: Grandma, Fah when she comes, and Ton, who turns up most evenings to sit by the fire and never says a word to you. Each stands or sits in one place at a time and is alive there:
 // breathing, blinking, looking about, sewing. Where they are follows the clock, the date and, for Fah, how things stand with Leng.
 import*as THREE from'three';
-import{today,plan as his}from'./day.js?v=1798751454';import{BLOCK}from'./animals.js?v=1798751454';
+import{today,plan as his}from'./day.js?v=1798753427';import{BLOCK}from'./animals.js?v=1798753427';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ease=(d,r)=>1-Math.exp(-d*r),X=V(1),Y=V(0,1),Z=V(0,0,1);
 const seed=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}};
 const L=globalThis.FOLKL||{};
 export const SIZE={gran:.895,fah:.935,ton:.985};
 // p: where their hips (sitting) or feet (standing) are; y: height of the seat above the ground there
-export const SPOT={steps:{pose:'sit',p:[-1.36,-.83],abs:.755,open:[.46,.74],yaw:-1.22,lean:.05,view:'house'},shop:{pose:'stand',p:[-10.50,10.06],open:[.8,1],yaw:2.05,view:'street'},outside:{pose:'sit',p:[-9.95,8.72],y:.33,yaw:1.95,view:'street',stool:1},beside:{pose:'sit',p:[-1.88,.09],y:.40,yaw:.0,view:'house'},fire:{pose:'sit',p:[-1.48,.57],y:.33,yaw:-.92,lean:.13,view:'house',stool:1,solid:.42},call:{pose:'stand',p:[-9.40,8.42],yaw:1.72,view:'street'},...L.spot};
+export const SPOT={steps:{pose:'sit',p:[-1.36,-.83],abs:.755,open:[.46,.74],yaw:-1.22,lean:.05,view:'house'},shop:{pose:'stand',p:[-10.50,10.06],open:[.8,1],yaw:2.05,view:'street'},outside:{pose:'sit',p:[-9.95,8.72],y:.33,yaw:1.95,view:'street',stool:1},beside:{pose:'sit',p:[-1.88,.09],y:.40,yaw:.0,view:'house'},fire:{pose:'sit',p:[-1.48,.57],y:.33,yaw:-.92,lean:-.012,view:'house',stool:1,solid:.42},call:{pose:'stand',p:[-9.40,8.42],yaw:1.72,view:'street'},...L.spot};
 export const where={
  gran(h,d=today()){const r=seed('gran '+d),a=r(),b=r(),up=5.7+r()*.4,bed=20.4+r()*.5;if(h<up||h>bed)return null;if(h<8)return'steps';if(h<10.9)return a<.55?'shop':'outside';if(h<13.3)return'steps';if(h<15.6)return b<.5?'outside':'shop';if(h>16.6&&h<18.2&&r()<.55)return'shop';return'steps'},
  // she works in town, so a visit is an event; the closer they are the more often she rides up
