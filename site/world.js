@@ -1,15 +1,15 @@
 // Baan Mok Khram, live. Each place is a path-traced panorama split into layers (skylight, 16 sun positions, lamps, depth),
 // so the sun, clouds, moon, mist and lamps change in real time while live 3D people, animals and cloth stand inside it.
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798789918';
-import {Garment,Washing} from './cloth.js?v=1798789918';
-import {Animals} from './animals.js?v=1798789918';
-import {Folk} from './folk.js?v=1798789918';
-import {Stall} from './stall.js?v=1798789918';
-import {Film} from './film.js?v=1798789918';
-import {Cook,COOK} from './cook.js?v=1798789918';
-import {Fix,FIX,way} from './fix.js?v=1798789918';
-import {SHOP,shopOpen} from './day.js?v=1798789918';
+import {Body} from './body.js?v=1798797580';
+import {Garment,Washing} from './cloth.js?v=1798797580';
+import {Animals} from './animals.js?v=1798797580';
+import {Folk} from './folk.js?v=1798797580';
+import {Stall} from './stall.js?v=1798797580';
+import {Film} from './film.js?v=1798797580';
+import {Cook,COOK} from './cook.js?v=1798797580';
+import {Fix,FIX,way} from './fix.js?v=1798797580';
+import {SHOP,shopOpen} from './day.js?v=1798797580';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // measured light can dip below zero on the side facing away: keep the soft light that always reaches in there
 THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(/(vec3 shGetIrradianceAt[\s\S]*?)return result;/,'$1return max(result,shCoefficients[0]*.886227*.34);');
@@ -61,7 +61,7 @@ export async function start(canvas,onLoad){let world_pace=()=>{};
   if(i.width>big){const k=Math.ceil(i.width/big),w=i.width/k|0,h=i.height/k|0;i.close();i=await createImageBitmap(b,{...o,resizeWidth:w,resizeHeight:h,resizeQuality:near?'pixelated':'medium'})}
   const q=new THREE.Texture(i);q.flipY=false;q.colorSpace=THREE.NoColorSpace;q.generateMipmaps=false;q.minFilter=q.magFilter=near?THREE.NearestFilter:THREE.LinearFilter;q.needsUpdate=true;if(!near)await calm(()=>{r.initTexture(q);keep||letGo(q)});note();return q};
  // once a picture is on the graphics chip its copy in ordinary memory is not needed any more
- const letGo=q=>{const i=q.image;q.source.data={width:i.width,height:i.height};i.close?.()},big=Math.min(r.capabilities.maxTextureSize,(navigator.deviceMemory||8)<4?4200:16384);canvas.addEventListener('webglcontextrestored',()=>location.reload());
+ const letGo=q=>{const i=q.image;q.source.data={width:i.width,height:i.height};i.close?.()},big=Math.min(r.capabilities.maxTextureSize,(navigator.deviceMemory||8)<4?4200:(()=>{try{return localStorage.getItem('leng.light')}catch{}})()?7200:16384);canvas.addEventListener('webglcontextrestored',()=>location.reload());
  // heavy work waits for a still moment, one piece per frame; behind a dark screen or before the first picture it runs at once
  const jobs=[];let rush=0;const calm=f=>!cur||rush||document.hidden?f():new Promise((ok,no)=>jobs.push({f:()=>{try{ok(f())}catch(e){no(e)}},t:performance.now()})),work=()=>{if(jobs.length&&(rush||!busyHand()||performance.now()-jobs[0].t>15e3))jobs.shift().f()};
  const grid=g=>(x,z)=>{const u=cl((x-g.x0)/g.d,0,g.h[0].length-1.01),v=cl((-z-g.y0)/g.d,0,g.h.length-1.01),i=u|0,j=v|0,a=u-i,b=v-j,h=g.h;return(h[j][i]*(1-a)+h[j][i+1]*a)*(1-b)+(h[j+1][i]*(1-a)+h[j+1][i+1]*a)*b};
@@ -148,7 +148,7 @@ vec3 beyond(vec3 d){const float a=${(26.5*R).toFixed(4)};vec3 q=vec3(d.x*cos(a)-
  vec3 h=heaven(q);h=mix(h,fog.rgb,clamp(exp(-max(q.y,0.)*(9.-fog.w*90.))*min(1.,fog.w*26.+.12),0.,1.));c=mix(h,c,b.a);
  if(oR>.01)for(int i=0;i<3;i++){float s=70.+45.*float(i),el=asin(d.y),x=atan(d.x,-d.z)*s*2.2+el*6.;float ci=floor(x),r=h2(vec2(ci,float(i)*7.)),y=el*s*.16+t*(3.2+r)+r*31.,k=h2(vec2(ci,floor(y)));c+=(skyC*.24+vec3(.0012,.0014,.0018))*step(k,oR*.26)*smoothstep(.5,.0,abs(fract(x)-.5)*4.)*smoothstep(0.,.3,fract(y))*smoothstep(1.,.5,fract(y));}
  return c;}
-void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2(uv);float D=D2.z>.5?D2.y:D2.x;
+void main(){vec3 d=normalize(vr);vec2 ed=vec2(ang.y>3.14?.000005:.0002,.0002),uv=clamp(atl(d),ed,1.-ed);vec3 D2=dist2(uv);float D=D2.z>.5?D2.y:D2.x;
  // wind: only what is mapped as foliage (or sky behind it) moves; posts, cloth and bags stay put
  vec2 fx=dFdx(uv)*.25,fy=dFdy(uv)*.25;
  vec4 b=ss>.5?skySoft(uv,fx,fy):skyAt(uv);float L=0.;vec2 o=vec2(0.);if(indoor<.5){float g0=leafAt(uv);if(g0>.25){vec3 w3=eye+d*min(D,60.);vec2 w=w3.xz+vec2(1.1,-.8)*w3.y; // height counts too, or a gust crosses the trees as one straight line
@@ -312,6 +312,9 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
  world.scaleBack=()=>{world.zoomTo=1;world.zr=1.7;world.user=0;glide=null};
  const grab=()=>{lead=null;if(fing.size===1){const[id,p]=[...fing][0];lead={id,x:p[0],y:p[1],t:p[2],far:0};glide={y:world.yaw,p:world.pitch,vy:0,vp:0,on:1}}else glide=null};
  world.regrab=()=>grab();
+ // the road up to the farm: is it in front of you, and was it what you tapped
+ const RD=[72,97,-9,17];world.roadAhead=()=>{if(cur?.n!=='village'||!(cur.lonr>2.3))return false;const a=-Math.atan2(Math.sin(world.yaw),Math.cos(world.yaw))/R;return a>68&&a<101};
+ world.atRoad=(x,y)=>{if(!world.roadAhead())return false;const b=canvas.getBoundingClientRect(),p=V((x-b.left)/b.width*2-1,1-(y-b.top)/b.height*2,.5).unproject(cam).sub(cam.position).normalize(),a=Math.atan2(p.x,-p.z)/R,e=Math.asin(p.y)/R;return a>RD[0]&&a<RD[1]&&e>RD[2]&&e<RD[3]};
  canvas.style.touchAction='none';canvas.addEventListener('pointerdown',e=>{fing.set(e.pointerId,[e.clientX,e.clientY,e.timeStamp]);try{canvas.setPointerCapture(e.pointerId)}catch{}grab()});
  canvas.addEventListener('pointermove',e=>{const f=fing.get(e.pointerId);if(!f)return;f[0]=e.clientX;f[1]=e.clientY;f[2]=e.timeStamp;if(world.held){lead=null;glide=null;return}
   if(fing.size>1)return; // no zoom: he is always seen from the distance the scene was made for
@@ -319,8 +322,8 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
   const k=2*Math.tan(cam.fov*R/2)/(vh||innerHeight),dx=(e.clientX-lead.x)*k,dy=(e.clientY-lead.y)*k,dt=Math.max(4,e.timeStamp-lead.t)/1000,a=1-Math.exp(-dt*28);glide.y+=dx;glide.p+=dy;glide.vy+=(dx/dt-glide.vy)*a;glide.vp+=(dy/dt-glide.vp)*a;lead.x=e.clientX;lead.y=e.clientY;lead.t=e.timeStamp;world.user=10});
  for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{const was=fing.size;if(!fing.delete(e.pointerId))return;if(was===1&&glide){glide.on=0;if(!lead?.far)glide=null;else if(e.timeStamp-lead.t>70)glide.vy=glide.vp=0;lead=null}else grab()});
  // the walk: shop, house, stall, up the road, farm. Keep dragging at the end of one picture and you walk on into the next
- const NEXT={house:{right:'farm'},street:{right:'farm'},farm:{left:'house'}},push={v:0,s:0,to:null,gone:0};
- const pan=(dt,lim,pl,ph,wrap,mid)=>{if(!glide)return;if(!glide.on){const f=Math.exp(-dt*4.2);glide.y+=glide.vy*dt;glide.p+=glide.vp*dt;glide.vy*=f;glide.vp*=f}{const q=wrap(glide.y-mid),end=q<0&&cur?.n==='village'?Math.min(lim,1.57+mid):lim,to=NEXT[world.view]?.[q<0?'right':'left'];if(glide.on&&to&&(Math.abs(q)>end||push.v)){push.to=to;push.v=Math.max(0,push.v+Math.abs(q)-end);if(push.v>.11){world.onEvent('beyond',to);push.v=.11;push.gone=1;glide=null;lead=null;return}}glide.y=mid+cl(q,-end,lim)}
+ const NEXT={house:{right:'farm'},street:{right:'farm'},farm:{left:'house',right:'house'}},push={v:0,s:0,to:null,gone:0};
+ const pan=(dt,lim,pl,ph,wrap,mid)=>{if(!glide)return;if(!glide.on){const f=Math.exp(-dt*4.2);glide.y+=glide.vy*dt;glide.p+=glide.vp*dt;glide.vy*=f;glide.vp*=f}{const q=wrap(glide.y-mid),end=q<0&&cur?.n==='village'?Math.min(lim,1.57+mid):lim,round=cur?.lonr>3.13,to=round?null:NEXT[world.view]?.[q<0?'right':'left'];if(glide.on&&to&&(Math.abs(q)>end||push.v)){push.to=to;push.v=Math.max(0,push.v+Math.abs(q)-end);if(push.v>.11){world.onEvent('beyond',to);push.v=.11;push.gone=1;glide=null;lead=null;return}}if(!round||cur.n!=='village')glide.y=mid+cl(q,-end,lim)}
   // turning towards the stall and the road, the eye comes up off the ground to the hill
   if(cur?.n==='village'){const k=sm(.75,1.35,-wrap(glide.y)),d=Math.abs(wrap(glide.y-(push.y??glide.y)));glide.p+=(-.045-glide.p)*k*(1-Math.exp(-d*5));push.y=glide.y}glide.p=cl(glide.p,pl,ph);const a=1-Math.exp(-dt*24); // eased along the picture, never through the side that is not there
   world.yaw+=(glide.y-mid-wrap(world.yaw-mid))*a;world.pitch+=(glide.p-world.pitch)*a;if(!glide.on&&Math.abs(glide.vy)+Math.abs(glide.vp)<.004&&Math.abs(glide.y-mid-wrap(world.yaw-mid))+Math.abs(glide.p-world.pitch)<.0004)glide=null};
@@ -405,10 +408,11 @@ void main(){vec3 d=normalize(vr);vec2 uv=clamp(atl(d),.0002,.9998);vec3 D2=dist2
    const[far,mid2,close]=ck2?[4.6,4.05,3.7]:world.task==='sit'&&!route?[4.5,3.9,3.5]:[5.4,4.5,3.75],e2=route?0:e,wide=sm(1.05,1.75,world.scale),M=e2<.5?mix(far,mid2,e2*2):mix(mid2,close,e2*2-1),up=e2<.5?mix(.31,.36,e2*2):mix(.36,.33,e2*2-1);
    auto=2*Math.atan(M/2/D)/R;fov=cl(auto*world.scale,ZMIN,ZMAX());const t=Math.tan(fov*R/2);ty=Math.atan2(-c.x,-c.z);tp=Math.atan2(c.y,Math.hypot(c.x,c.z))-Math.atan((1-2*mix(up,.47,wide))*t)}else world.near=null;
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),old=cur.was&&!stall.stage?cur.was:null,mid=old?-old.head*R:-cur.head0,lonr=old?old.lon*R:cur.lonr;
-  const limAt=f=>{const t=Math.tan(f*R/2),a=Math.abs(world.pitch);return Math.max(0,lonr-Math.atan2(t*cam.aspect,Math.max(.05,Math.cos(a)-Math.sin(a)*t))*1.03)};
+  const limAt=f=>{if(cur.lonr>3.13)return 9; // a full circle has no ends
+   const t=Math.tan(f*R/2),a=Math.abs(world.pitch);return Math.max(0,lonr-Math.atan2(t*cam.aspect,Math.max(.05,Math.cos(a)-Math.sin(a)*t))*1.03)};
   if(!glide?.on&&!push.gone)push.v=Math.max(0,push.v-dt*.7);push.s+=(push.v/.11-push.s)*(1-Math.exp(-dt*9));if(push.s<.002)push.s=0;world.push=push.s;world.pushTo=push.s>.02?push.to:null;
   if(world.snap&&world.arrive){const a=world.arrive;world.arrive=null;push.v=push.s=push.gone=0;world.snap=0;{const e=limAt(fov*a.z);world.yaw=mid+(a.home?cl(wrap(ty-mid),-e,e):a.side*(a.side<0&&cur?.n==='village'?Math.min(e,1.57+mid):e))}world.pitch=a.pitch??tp;world.yv=world.pv=world.ldv=0;world.user=a.stay;cf=fov*a.z}else if(world.snap)push.v=push.s=push.gone=0;
-  if(!world.user&&!busyHand()&&!world.hold){const rel=wrap(world.yaw-mid),to=cl(wrap(ty-mid),-limAt(fov),limAt(fov)); // measured from the middle of the picture, so it never turns through the side that is not there
+  if(!world.user&&!busyHand()&&!world.hold){const rel=wrap(world.yaw-mid),t_=cl(wrap(ty-mid),-limAt(fov),limAt(fov)),to=cur.lonr>3.13?rel+wrap(t_-rel):t_; // measured from the middle of the picture, so it never turns through the side that is not there
    if(world.snap){world.yaw=mid+to;world.pitch=tp;world.yv=world.pv=world.ldv=0}
    else{// lead him a little while he walks, so there is room in front of him
     const want=route&&world.lx!=null?cl(wrap(ty-world.lx)/Math.max(dt,1e-3),-.7,.7):0;world.ldv=(world.ldv||0)+(want-(world.ldv||0))*(1-Math.exp(-dt*3));const spring=(x,v,t,w,mx)=>{v+=(w*w*(t-x)-2*w*v)*dt;v=cl(v,-mx,mx);return[x+v*dt,v]};const w=route?2.6:1.9;let[a,av]=spring(rel,world.yv||0,cl(to+world.ldv*2.35/w,-limAt(fov),limAt(fov)),w,.78),[p,pv]=spring(world.pitch,world.pv||0,tp,w,.5);world.yaw=mid+a;world.yv=av;world.pitch=p;world.pv=pv}}else world.yv=world.pv=0;
