@@ -1,15 +1,15 @@
 // Baan Mok Khram, live. Each place is a path-traced panorama split into layers (skylight, 16 sun positions, lamps, depth),
 // so the sun, clouds, moon, mist and lamps change in real time while live 3D people, animals and cloth stand inside it.
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798805962';
-import {Garment,Washing} from './cloth.js?v=1798805962';
-import {Animals} from './animals.js?v=1798805962';
-import {Folk} from './folk.js?v=1798805962';
-import {Stall} from './stall.js?v=1798805962';
-import {Film} from './film.js?v=1798805962';
-import {Cook,COOK} from './cook.js?v=1798805962';
-import {Fix,FIX,way} from './fix.js?v=1798805962';
-import {SHOP,shopOpen} from './day.js?v=1798805962';
+import {Body} from './body.js?v=1798810325';
+import {Garment,Washing} from './cloth.js?v=1798810325';
+import {Animals} from './animals.js?v=1798810325';
+import {Folk} from './folk.js?v=1798810325';
+import {Stall} from './stall.js?v=1798810325';
+import {Film} from './film.js?v=1798810325';
+import {Cook,COOK} from './cook.js?v=1798810325';
+import {Fix,FIX,way} from './fix.js?v=1798810325';
+import {SHOP,shopOpen} from './day.js?v=1798810325';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // measured light can dip below zero on the side facing away: keep the soft light that always reaches in there
 THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(/(vec3 shGetIrradianceAt[\s\S]*?)return result;/,'$1return max(result,shCoefficients[0]*.886227*.34);');
@@ -322,8 +322,8 @@ void main(){vec3 d=normalize(vr);vec2 ed=vec2(ang.y>3.14?.000005:.0002,.0002),uv
   if(!lead||!glide)return;if(!lead.far){if(Math.hypot(e.clientX-lead.x,e.clientY-lead.y)<6)return;lead.far=1;lead.x=e.clientX;lead.y=e.clientY;lead.t=e.timeStamp;return} // a tap is not a turn
   const k=2*Math.tan(cam.fov*R/2)/(vh||innerHeight),dx=(e.clientX-lead.x)*k,dy=(e.clientY-lead.y)*k,dt=Math.max(4,e.timeStamp-lead.t)/1000,a=1-Math.exp(-dt*28);glide.y+=dx;glide.p+=dy;glide.vy+=(dx/dt-glide.vy)*a;glide.vp+=(dy/dt-glide.vp)*a;lead.x=e.clientX;lead.y=e.clientY;lead.t=e.timeStamp;world.user=10});
  for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{const was=fing.size;if(!fing.delete(e.pointerId))return;if(was===1&&glide){glide.on=0;if(!lead?.far)glide=null;else if(e.timeStamp-lead.t>70)glide.vy=glide.vp=0;lead=null}else grab()});
- // the walk: shop, house, stall, up the road, farm. Keep dragging at the end of one picture and you walk on into the next
- const NEXT={house:{right:'farm'},street:{right:'farm'},farm:{left:'house',right:'house'}},push={v:0,s:0,to:null,gone:0};
+ // turning only ever looks around: no drag leaves the farm (James, 1 Jan 2027)
+ const NEXT={house:{right:'farm'},street:{right:'farm'}},push={v:0,s:0,to:null,gone:0};
  const round0=()=>cur?.n==='village'&&cur.lonr>3.13;
  const pan=(dt,lim,pl,ph,wrap,mid)=>{if(!glide)return;if(!glide.on){const f=Math.exp(-dt*4.2);glide.y+=glide.vy*dt;glide.p+=glide.vp*dt;glide.vy*=f;glide.vp*=f}{const q=wrap(glide.y-mid),end=q<0&&cur?.n==='village'?Math.min(lim,1.57+mid):lim,round=cur?.lonr>3.13,to=round?null:NEXT[world.view]?.[q<0?'right':'left'];if(glide.on&&to&&(Math.abs(q)>end||push.v)){push.to=to;push.v=Math.max(0,push.v+Math.abs(q)-end);if(push.v>.11){world.onEvent('beyond',to);push.v=.11;push.gone=1;glide=null;lead=null;return}}if(!round||cur.n!=='village')glide.y=mid+cl(q,-end,lim)}
   // turning towards the stall and the road, the eye comes up off the ground to the hill
