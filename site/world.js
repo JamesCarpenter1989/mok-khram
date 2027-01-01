@@ -1,15 +1,15 @@
 // Baan Mok Khram, live. Each place is a path-traced panorama split into layers (skylight, 16 sun positions, lamps, depth),
 // so the sun, clouds, moon, mist and lamps change in real time while live 3D people, animals and cloth stand inside it.
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798797580';
-import {Garment,Washing} from './cloth.js?v=1798797580';
-import {Animals} from './animals.js?v=1798797580';
-import {Folk} from './folk.js?v=1798797580';
-import {Stall} from './stall.js?v=1798797580';
-import {Film} from './film.js?v=1798797580';
-import {Cook,COOK} from './cook.js?v=1798797580';
-import {Fix,FIX,way} from './fix.js?v=1798797580';
-import {SHOP,shopOpen} from './day.js?v=1798797580';
+import {Body} from './body.js?v=1798803370';
+import {Garment,Washing} from './cloth.js?v=1798803370';
+import {Animals} from './animals.js?v=1798803370';
+import {Folk} from './folk.js?v=1798803370';
+import {Stall} from './stall.js?v=1798803370';
+import {Film} from './film.js?v=1798803370';
+import {Cook,COOK} from './cook.js?v=1798803370';
+import {Fix,FIX,way} from './fix.js?v=1798803370';
+import {SHOP,shopOpen} from './day.js?v=1798803370';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // measured light can dip below zero on the side facing away: keep the soft light that always reaches in there
 THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(/(vec3 shGetIrradianceAt[\s\S]*?)return result;/,'$1return max(result,shCoefficients[0]*.886227*.34);');
@@ -113,7 +113,7 @@ vec3 ranges(vec3 d,vec3 c){if(air<.01||d.y>.52||d.y<-.12)return c;float lon=atan
  return c;}
 vec2 atl(vec3 d){float lon=atan(d.x,-d.z)-ang.x;lon=mod(lon+3.14159265,6.2831853)-3.14159265;float a=asin(clamp(d.y,-1.,1.));return vec2((lon+ang.y)/(2.*ang.y),a<wp.x?wp.z*(a-ang.z)/max(wp.x-ang.z,1e-4):a>wp.y?wp.w+(1.-wp.w)*(a-wp.y)/max(ang.w-wp.y,1e-4):wp.z+(wp.w-wp.z)*(a-wp.x)/(wp.y-wp.x));}
 // the panorama can come in two pieces, each with its own sharpness
-vec4 skyAt(vec2 uv){vec4 c=uv.x<spl?textureLod(skyA,vec2((uv.x-ta.x)*ta.y,uv.y),0.):textureLod(skyB,vec2((uv.x-tb.x)*tb.y,uv.y),0.);
+vec4 skyAt(vec2 uv){if(ang.y>3.14)uv.x=fract(uv.x);vec4 c=uv.x<spl?textureLod(skyA,vec2((uv.x-ta.x)*ta.y,uv.y),0.):textureLod(skyB,vec2((uv.x-tb.x)*tb.y,uv.y),0.);
  // where he stands and talks there is a much sharper picture, let in with soft edges
  if(inA>.002){vec2 q=(uv-inR.xy)*inR.zw,g=min(q,1.-q);if(min(g.x,g.y)>0.)c=mix(c,textureLod(inS,q,0.),inA*smoothstep(0.,.07,g.x)*smoothstep(0.,.05,g.y));}
  // Grandma's shop with its shutters down
@@ -150,14 +150,15 @@ vec3 beyond(vec3 d){const float a=${(26.5*R).toFixed(4)};vec3 q=vec3(d.x*cos(a)-
  return c;}
 void main(){vec3 d=normalize(vr);vec2 ed=vec2(ang.y>3.14?.000005:.0002,.0002),uv=clamp(atl(d),ed,1.-ed);vec3 D2=dist2(uv);float D=D2.z>.5?D2.y:D2.x;
  // wind: only what is mapped as foliage (or sky behind it) moves; posts, cloth and bags stay put
- vec2 fx=dFdx(uv)*.25,fy=dFdy(uv)*.25;
+ vec2 fx=dFdx(uv),fy=dFdy(uv);fx.x-=floor(fx.x+.5);fy.x-=floor(fy.x+.5);vec2 fw2=abs(fx)+abs(fy);fx*=.25;fy*=.25; // the step where the circle closes is no step at all
+ 
  vec4 b=ss>.5?skySoft(uv,fx,fy):skyAt(uv);float L=0.;vec2 o=vec2(0.);if(indoor<.5){float g0=leafAt(uv);if(g0>.25){vec3 w3=eye+d*min(D,60.);vec2 w=w3.xz+vec2(1.1,-.8)*w3.y; // height counts too, or a gust crosses the trees as one straight line
   float gust=(.45+.85*smoothstep(.1,.9,.65*n2(w*.09-vec2(.30,.11)*wt)+.35*n2(w.yx*.23+vec2(t*.17,-t*.21))))*wind,far=n2(w*.31+5.)*6.28;
   vec2 K=vec2(1.15/ang.y,1.15*(wp.w-wp.z)/(wp.y-wp.x));float ph=n2(uv/K*vec2(64.,42.))*6.28;vec2 q=(vec2(sin(t*1.9+ph+far)+.35*sin(t*4.1+ph*2.),.5*cos(t*1.6+ph)+.2*sin(t*4.6+ph*1.7))*.0013+vec2(sin(t*.8+far*1.3)*.0018,0.))*K*gust/clamp(min(D,60.)*.12,.7,3.);
   // stay clear of solid edges
   if(min(leafAt(uv+q),min(leafAt(uv+q*1.6+vec2(px.x*3.,0.)),leafAt(uv+q*1.6-vec2(px.x*3.,0.))))>.25){o=q;b=ss>.5?skySoft(uv+o,fx,fy):skyAt(uv+o);D2=dist2(uv+o);D=D2.z>.5?D2.y:D2.x;L=step(.75,g0);}}}
  // up close the main picture is stretched: bring its edges back. The sharper inset needs none
- {vec2 e=vec2(uv.x<spl?1./(ta.z*ta.y):1./(tb.z*tb.y),1./(uv.x<spl?ta.w:tb.w)),u=uv+o,q0=(uv-inR.xy)*inR.zw,g0=min(q0,1.-q0);float g=smoothstep(1.2,.45,length(fwidth(uv)/e))*(1.-inA*smoothstep(0.,.07,min(g0.x,g0.y)));if(g>.01&&b.a>.98){e*=1.15;vec3 n=skyAt(u+vec2(e.x,0.)).rgb+skyAt(u-vec2(e.x,0.)).rgb+skyAt(u+vec2(0.,e.y)).rgb+skyAt(u-vec2(0.,e.y)).rgb;b.rgb=clamp(b.rgb+clamp((b.rgb-n*.25)*2.2,-.09,.09)*g,0.,1.);}}
+ {vec2 e=vec2(uv.x<spl?1./(ta.z*ta.y):1./(tb.z*tb.y),1./(uv.x<spl?ta.w:tb.w)),u=uv+o,q0=(uv-inR.xy)*inR.zw,g0=min(q0,1.-q0);float g=smoothstep(1.2,.45,length(fw2/e))*(1.-inA*smoothstep(0.,.07,min(g0.x,g0.y)));if(g>.01&&b.a>.98){e*=1.15;vec3 n=skyAt(u+vec2(e.x,0.)).rgb+skyAt(u-vec2(e.x,0.)).rgb+skyAt(u+vec2(0.,e.y)).rgb+skyAt(u-vec2(0.,e.y)).rgb;b.rgb=clamp(b.rgb+clamp((b.rgb-n*.25)*2.2,-.09,.09)*g,0.,1.);}}
  vec3 base=b.rgb*b.rgb*k.x;if(gm>3.)base*=b.rgb*b.rgb;vec3 A=pow(texture2D(s0,uv+o).rgb,vec3(2.)),C=pow(texture2D(s1,uv+o).rgb,vec3(2.));float sr=(dot(A,m0)+dot(C,m1))*k.y;
  vec4 e;float mi;place(d,D2.x,e,mi);if(D2.z>.004){vec4 e2;float m2;place(d,D2.y,e2,m2);e=mix(e,e2,D2.z);mi=mix(mi,m2,D2.z);}
  sr*=e.x;float flick=1.+.10*L*sin(t*3.1+n2(uv*300.)*9.);vec3 P=eye+d*D;float amb=e.y*(indoor>.5?1.-.72*night:1.);vec3 c=base*(skyC*amb+sunC*sr*flick);
@@ -323,10 +324,12 @@ void main(){vec3 d=normalize(vr);vec2 ed=vec2(ang.y>3.14?.000005:.0002,.0002),uv
  for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{const was=fing.size;if(!fing.delete(e.pointerId))return;if(was===1&&glide){glide.on=0;if(!lead?.far)glide=null;else if(e.timeStamp-lead.t>70)glide.vy=glide.vp=0;lead=null}else grab()});
  // the walk: shop, house, stall, up the road, farm. Keep dragging at the end of one picture and you walk on into the next
  const NEXT={house:{right:'farm'},street:{right:'farm'},farm:{left:'house',right:'house'}},push={v:0,s:0,to:null,gone:0};
+ const round0=()=>cur?.n==='village'&&cur.lonr>3.13;
  const pan=(dt,lim,pl,ph,wrap,mid)=>{if(!glide)return;if(!glide.on){const f=Math.exp(-dt*4.2);glide.y+=glide.vy*dt;glide.p+=glide.vp*dt;glide.vy*=f;glide.vp*=f}{const q=wrap(glide.y-mid),end=q<0&&cur?.n==='village'?Math.min(lim,1.57+mid):lim,round=cur?.lonr>3.13,to=round?null:NEXT[world.view]?.[q<0?'right':'left'];if(glide.on&&to&&(Math.abs(q)>end||push.v)){push.to=to;push.v=Math.max(0,push.v+Math.abs(q)-end);if(push.v>.11){world.onEvent('beyond',to);push.v=.11;push.gone=1;glide=null;lead=null;return}}if(!round||cur.n!=='village')glide.y=mid+cl(q,-end,lim)}
   // turning towards the stall and the road, the eye comes up off the ground to the hill
   if(cur?.n==='village'){const k=sm(.75,1.35,-wrap(glide.y)),d=Math.abs(wrap(glide.y-(push.y??glide.y)));glide.p+=(-.045-glide.p)*k*(1-Math.exp(-d*5));push.y=glide.y}glide.p=cl(glide.p,pl,ph);const a=1-Math.exp(-dt*24); // eased along the picture, never through the side that is not there
-  world.yaw+=(glide.y-mid-wrap(world.yaw-mid))*a;world.pitch+=(glide.p-world.pitch)*a;if(!glide.on&&Math.abs(glide.vy)+Math.abs(glide.vp)<.004&&Math.abs(glide.y-mid-wrap(world.yaw-mid))+Math.abs(glide.p-world.pitch)<.0004)glide=null};
+  const gap=round0()?wrap(glide.y-world.yaw):glide.y-mid-wrap(world.yaw-mid);world.yaw+=gap*a; // always the short way, also where the circle closes
+  world.pitch+=(glide.p-world.pitch)*a;if(!glide.on&&Math.abs(glide.vy)+Math.abs(glide.vp)<.004&&Math.abs(gap*(1-a))+Math.abs(glide.p-world.pitch)<.0004)glide=null};
  canvas.addEventListener('wheel',e=>e.preventDefault(),{passive:false});
  let cf=46,vw=0,vh=0,cw=canvas.clientWidth,ch=canvas.clientHeight;new ResizeObserver(()=>{cw=canvas.clientWidth;ch=canvas.clientHeight}).observe(canvas);const focus=V();
  const shadows=()=>{const vl=cur?.n==='village',ws=vl?sm(-5.2,-8,man.position.x):0,wide=vl?mix(6.2,5.4,ws):world.area==='room'?2.2:6.2,c=world.area==='room'?V(1.6,.4,-2.4):vl?V(mix(-2.6,-7.2,ws),0,mix(1.6,6.6,ws)):V(.8,.5,-.8);const L=U.keyD.value;sCam.left=sCam.bottom=-wide;sCam.right=sCam.top=wide;sCam.updateProjectionMatrix();sCam.position.copy(c).addScaledVector(L,16);sCam.lookAt(c);sCam.updateMatrixWorld();sCam.matrixWorldInverse.copy(sCam.matrixWorld).invert();U.sv.value.multiplyMatrices(sCam.projectionMatrix,sCam.matrixWorldInverse);
