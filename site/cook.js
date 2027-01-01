@@ -1,8 +1,8 @@
 // Evening cooking: a tao ang lo (bucket charcoal stove), black sticky rice in a cone steamer, then banana-leaf parcels on a wire grill.
 // Self-contained: adds its props, his movements, the glow of the coals, steam, sparks and sound. world.js only calls the few hooks listed at the end of this file.
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798760423';
-import * as Beasts from './animals.js?v=1798760423';
+import {Body} from './body.js?v=1798771696';
+import * as Beasts from './animals.js?v=1798771696';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Qn=()=>new THREE.Quaternion(),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a),mj=u=>{u=cl(u);return u*u*u*(10+u*(6*u-15))};
 // where he sits (his feet), and when. Rice steams first; from TOAST the parcels are on the coals.
 export const COOK={p:[-2.58,.64],yaw:.96,coat:'hmong',area:'village',view:'house'},FROM=18.3,TOAST=19.4,TO=20.6,OUT=22.2;
@@ -38,7 +38,7 @@ export class Cook{
   const U=this.U;U.emb={value:new THREE.Vector4(0,-99,0,0)};U.emm={value:new THREE.Vector4(0,0,1,0)};U.occ={value:Array.from({length:12},()=>new THREE.Vector4(0,-99,0,.01))};U.occN={value:0};U.occL={value:V(-2.7,2.62,-.55)};
   this.heatU={value:0};this.onU={value:1};this.tU={value:0};this.cam?.layers.enable(1);this.veil()}
  // adds the glow (and the bulb's shadows) to the pre-rendered yard, using the yard's own colours
- static light(fs){const a=/\n if\((lampC|e\.z)>\.001\)c\+=pow\(/;if(!a.test(fs)){console.warn('cook: yard shader changed, no ember glow on the ground');return fs}
+ static light(fs){const a=/\n if\((lampC|e\.z)>\.001\)c\+=(pow|lampTx)\(/;if(!a.test(fs)){console.warn('cook: yard shader changed, no ember glow on the ground');return fs}
   return fs.replace('void main(){',`uniform vec4 emb,emm,occ[12];uniform vec3 occL;uniform float occN;
 float occAt(vec3 P,vec3 L,float s0){vec3 v=L-P;float l=length(v);v/=l;float s=1.;for(int i=0;i<12;i++){if(float(i)>=occN)break;vec3 q=occ[i].xyz-P;float a=dot(q,v);if(a<.02||a>l)continue;float r=abs(occ[i].w),w=r*.25+a*s0;s*=smoothstep(r-w,r+w,length(q-v*a));}return s;}
 vec3 emberAt(vec3 P){vec3 v=emb.xyz-P;float h=v.y,r2=dot(v,v),r=length(v.xz);if(r2>16.)return vec3(0.);
@@ -47,7 +47,7 @@ vec3 emberAt(vec3 P){vec3 v=emb.xyz-P;float h=v.y,r2=dot(v,v),r=length(v.xz);if(
  // out of the mouth: a low fan of light across the dirt
  vec2 m=P.xz-emm.xy;float c=length(m)+1e-4,f=dot(m/c,emm.zw);float b=emb.w*7.5*smoothstep(.45,.98,f)*smoothstep(.0,.05,c)*exp(-c*5.2)*smoothstep(.40,.15,abs(P.y-(emb.y-.29)))/(c+.10);
  return vec3(1.,.30,.075)*(a+b)*.318;}
-void main(){`).replace(/\n if\((lampC|e\.z)>\.001\)c\+=pow\([^\n]*/,s=>'\n vec3 Pk=eye+d*D;'+s.trimStart().replace('c+=pow(','c+=(D<14.&&occN>.5?mix(1.,occAt(Pk,occL,.012),.80):1.)*pow(').replace(/^/,'\n ')+'\n if(emb.w>.0001&&D<14.)c+=base*emberAt(Pk);')}
+void main(){`).replace(/\n if\((lampC|e\.z)>\.001\)c\+=(pow|lampTx)\([^\n]*/,s=>'\n vec3 Pk=eye+d*D;'+s.trimStart().replace(/c\+=(pow|lampTx)\(/,'c+=(D<14.&&occN>.5?mix(1.,occAt(Pk,occL,.012),.80):1.)*$1(').replace(/^/,'\n ')+'\n if(emb.w>.0001&&D<14.)c+=base*emberAt(Pk);')}
  async load(){const{GLTFLoader}=await import('./lib/GLTFLoader.js');const gl=(await new GLTFLoader().loadAsync('assets/cook.glb')).scene,O=this.O={};gl.updateMatrixWorld(true);for(const o of gl.children.slice())O[o.name]=o;const self=this;
   const mats=new Set();gl.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const a=o.geometry.attributes._aov;if(a){const u=new Uint8Array(a.count);for(let i=0;i<a.count;i++)u[i]=Math.round(cl(a.getX(i))*255);o.geometry.setAttribute('aoV',new THREE.BufferAttribute(u,1,true));o.geometry.deleteAttribute('_aov')}mats.add(o.material)});
   for(const m of mats){m.defines={...m.defines,VAO:''};m.envMapIntensity=m.metalness>.5||m.metalnessMap?.8:.35;for(const k of['map','normalMap'])if(m[k])m[k].anisotropy=8;if(m.name==='cement'||m.name==='clay'||m.name==='char'||m.name==='ash')this.glowing(m);else if(/^(alu|alu2|cone|cloth)$/.test(m.name))this.shielded(m)}
