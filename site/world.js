@@ -1,15 +1,15 @@
 // Baan Mok Khram, live. Each place is a path-traced panorama split into layers (skylight, 16 sun positions, lamps, depth),
 // so the sun, clouds, moon, mist and lamps change in real time while live 3D people, animals and cloth stand inside it.
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798810325';
-import {Garment,Washing} from './cloth.js?v=1798810325';
-import {Animals} from './animals.js?v=1798810325';
-import {Folk} from './folk.js?v=1798810325';
-import {Stall} from './stall.js?v=1798810325';
-import {Film} from './film.js?v=1798810325';
-import {Cook,COOK} from './cook.js?v=1798810325';
-import {Fix,FIX,way} from './fix.js?v=1798810325';
-import {SHOP,shopOpen} from './day.js?v=1798810325';
+import {Body} from './body.js?v=1798833703';
+import {Garment,Washing} from './cloth.js?v=1798833703';
+import {Animals} from './animals.js?v=1798833703';
+import {Folk} from './folk.js?v=1798833703';
+import {Stall} from './stall.js?v=1798833703';
+import {Film} from './film.js?v=1798833703';
+import {Cook,COOK} from './cook.js?v=1798833703';
+import {Fix,FIX,way} from './fix.js?v=1798833703';
+import {SHOP,shopOpen} from './day.js?v=1798833703';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // measured light can dip below zero on the side facing away: keep the soft light that always reaches in there
 THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(/(vec3 shGetIrradianceAt[\s\S]*?)return result;/,'$1return max(result,shCoefficients[0]*.886227*.34);');
@@ -76,11 +76,11 @@ export async function start(canvas,onLoad){let world_pace=()=>{};
  const slices=async(u,depth)=>{const b=await get(u,'blob'),I=await createImageBitmap(b,{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'}),w=I.width,h=I.height;if(w>big){I.close();return depth?depthRT(await tex(u,1)):tex(u)}
   const t=await slot(()=>RTof(w,h,depth)),n=Math.ceil(w*h/3e6),e=Math.ceil(h/n),gl=r.getContext();for(let y=0;y<h;y+=e){const p=await createImageBitmap(I,0,y,w,Math.min(e,h-y),{premultiplyAlpha:'none',colorSpaceConversion:'none'});await slot(()=>{if(depth){const q=new THREE.Texture(p);q.flipY=false;q.colorSpace=THREE.NoColorSpace;q.generateMipmaps=false;q.minFilter=q.magFilter=THREE.NearestFilter;q.needsUpdate=true;depthRT(q,0,t,y)}
    else{r.state.activeTexture(gl.TEXTURE0);r.state.bindTexture(gl.TEXTURE_2D,r.properties.get(t.texture).__webglTexture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.texSubImage2D(gl.TEXTURE_2D,0,0,y,gl.RGBA,gl.UNSIGNED_BYTE,p);p.close?.()}})}I.close();if(depth)t.viewport.set(0,0,w,h);return t.texture};
- const sharpen=async()=>{for(const k in views){const o=views[k];if(!o.rough||o.sharpening)continue;o.sharpening=1;try{const T=o.src;for(let i=0;i<T.length;i++){const sky=await slices(o.n+'/'+T[i].sky),depth=await slices(o.n+'/'+T[i].depth,1);await slot(()=>{const q=o.tiles[i],a=q.sky,b=q.depth;q.sky=sky;q.depth=depth;if(cur===o)sheets(o);if(o.full)stall.layAll(o);a.dispose();b.dispose()})}o.rough=0}catch(e){console.warn('sharpen',e)}finally{o.sharpening=0}}world.sharpDone=1};
+ const sharpen=async()=>{for(const k in views){const o=views[k];if(!o.rough||o.sharpening)continue;o.sharpening=1;try{const T=o.src;for(let i=0;i<T.length;i++){const sky=await slices(o.n+'/'+T[i].sky),depth=await slices(o.n+'/'+T[i].depth,1);await slot(()=>{const q=o.tiles[i],a=q.sky,b=q.depth;q.sky=sky;q.depth=depth;if(cur===o)sheets(o);if(o.full&&k==='village')stall.layAll(o);a.dispose();b.dispose()})}o.rough=0}catch(e){console.warn('sharpen',e)}finally{o.sharpening=0}}world.sharpDone=1};
  const coming={};async function fetchView(n){const m=await js(n+'/view.json'),T=m.tiles||[{u0:0,u1:1,sky:'sky.webp',depth:'depth.png'}],lazy=!!m.probe;total+=(lazy?2:m.packs.length)+2*T.length+1;
   const o={...m,n,lazy,suns:[],busy:{},eye:B(...m.pos),head0:m.head*R,lonr:m.lon*R,lor:m.lo*R,hir:m.hi*R};
   // only the sun positions either side of the present hour stay in graphics memory
-  o.need=i=>o.busy[i]||(o.busy[i]=tex(n+'/'+m.packs[i],0,!lazy).then(t=>{o.suns[i]=t;if(m.full)world.stall.lay('sun'+i,t,m.full.sun)}).catch(e=>{console.warn('sun',e);setTimeout(()=>{delete o.busy[i]},3e3)}));
+  o.need=i=>o.busy[i]||(o.busy[i]=tex(n+'/'+m.packs[i],0,!lazy).then(t=>{o.suns[i]=t;if(m.full&&n==='village')world.stall.lay('sun'+i,t,m.full.sun)}).catch(e=>{console.warn('sun',e);setTimeout(()=>{delete o.busy[i]},3e3)}));
   const quick=!cur&&!!T[0].q&&!self.NOQUICK;o.src=T;o.rough=quick?1:0;const hrs=lazy?packAt(o,sunHour()):m.packs.map((_,i)=>i);if(lazy&&hrs.length<2)total--;
   const[im,sk,dp]=await Promise.all([m.lmax?tex(n+'/lamp.webp'):null,Promise.all(T.map(t=>tex(n+'/'+(quick?t.q[0]:t.sky)))),Promise.all(T.map(t=>tex(n+'/'+(quick?t.q[1]:t.depth),1))),...hrs.map(o.need)]);if(hrs.some(i=>!o.suns[i]))throw Error('sun');
   o.lamp=im;o.tiles=[];for(let i=0;i<T.length;i++)o.tiles.push({u0:T[i].u0,u1:T[i].u1,sky:sk[i],depth:await calm(()=>depthRT(dp[i]))});
@@ -88,7 +88,7 @@ export async function start(canvas,onLoad){let world_pace=()=>{};
   const small=async(img,w,flip)=>{const c=document.createElement('canvas');c.width=w;c.height=Math.round(w*img.height/img.width);const g=c.getContext('2d',{willReadFrequently:true});if(flip){g.translate(0,c.height);g.scale(1,-1)}g.drawImage(img,0,0,c.width,c.height);return g.getImageData(0,0,c.width,c.height)};
   o.probe=lazy?await Promise.all(m.probe.map(async p=>{const q=await createImageBitmap(await get(n+'/'+p,'blob'));return small(q,q.width)})):await Promise.all(o.suns.map(q=>small(q.image,360,1)));
   if(lazy)(async()=>{for(let i=0;i<m.packs.length;i++)await fetch('assets/'+n+'/'+m.packs[i]).then(q=>q.blob()).catch(()=>{})})();
-  views[n]=o;if(m.full)world.stall.layAll(o);return o}
+  views[n]=o;if(m.full&&n==='village')world.stall.layAll(o);return o}
 
  const sRT=new THREE.WebGLRenderTarget(2048,2048,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter}),sCam=new THREE.OrthographicCamera(-1,1,1,-1,.1,40),blank=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);blank.needsUpdate=true;
  const U={sB:{value:blank},svB:{value:new THREE.Matrix4()},gB:{value:blank},gBr:{value:new THREE.Vector4()},gBh:{value:new THREE.Vector2()},stOn:{value:0},stL:{value:V()},con:{value:Array.from({length:24},()=>new THREE.Vector4(0,-99,0,1))},expoK:{value:1},eve:{value:0},air:{value:1},dawn:{value:0},beam:{value:0},rise:{value:1},skyA:{value:blank},skyB:{value:blank},depA:{value:blank},depB:{value:blank},ta:{value:new THREE.Vector4(0,1,1,1)},tb:{value:new THREE.Vector4(0,1,1,1)},spl:{value:2},LE:{value:0},gm:{value:2},inA:{value:0},inD:{value:0},inS:{value:blank},inZ:{value:blank},inR:{value:new THREE.Vector4(-9,-9,1,1)},inQ:{value:new THREE.Vector4(1,1,0,0)},ss:{value:0},wp:{value:new THREE.Vector4(-1,1,0,1)},shopC:{value:new THREE.Vector3(0,0,0)},lamp:{value:blank},clS:{value:blank},clF:{value:new THREE.Vector3(1,1,1)},clR:{value:new THREE.Vector4(-9,-9,1,1)},clQ:{value:new THREE.Vector4(-9,-9,1,1)},cl:{value:0},s0:{value:blank},s1:{value:blank},m0:{value:V()},m1:{value:V()},iv:{value:new THREE.Matrix4()},pj:{value:new THREE.Vector2()},fw:{value:V()},eye:{value:V()},sm:{value:sRT.texture},sv:{value:new THREE.Matrix4()},t:{value:0},px:{value:new THREE.Vector2()},ang:{value:new THREE.Vector4()},k:{value:V()},sunD:{value:V()},moonD:{value:V()},sunC:{value:V()},skyC:{value:V()},keyD:{value:V()},lampC:{value:0},zen:{value:V()},hor:{value:V()},glow:{value:V()},fog:{value:new THREE.Vector4()},night:{value:0},cover:{value:.4},wt:{value:0},wind:{value:1},indoor:{value:0},sha:{value:1},fade:{value:1},oS:{value:blank},oD:{value:blank},oL:{value:blank},oA:{value:new THREE.Vector4(0,1,-1,1)},oK:{value:V()},oE:{value:0},oM:{value:0},oR:{value:0},oP:{value:-1},oN:{value:-1},oT:{value:new THREE.Vector4(0,1,0,0)},oQ:{value:new THREE.Vector4(0,1,0,0)}};
@@ -104,12 +104,15 @@ vec3 heaven(vec3 d){float e=max(d.y,0.);vec3 c=mix(hor,zen,pow(smoothstep(0.,.75
  if(night>.01){vec2 g=vec2(atan(d.x,-d.z)*95.,d.y*120.);vec2 id=floor(g);float s=h2(id);float tw=.6+.4*sin(t*(1.+s*3.)+s*60.);c+=night*step(.972,s)*smoothstep(.42,.0,length(fract(g)-.5-(vec2(h2(id+3.),h2(id+9.))-.5)*.5))*tw*(s-.96)*3.2*vec3(.8,.9,1.)*.05*smoothstep(0.,.2,d.y);float m=dot(d,moonD);c+=night*vec3(.75,.85,1.)*(smoothstep(.99988,.99992,m)*.55+pow(max(m,0.),900.)*.05+pow(max(m,0.),40.)*.008);}
  if(d.y>.015){vec2 q=eye.xz+d.xz/d.y*420.;float w=cloudAt(q)*smoothstep(.07,.25,d.y);float w2=cloudAt(q+keyD.xz*55.);vec3 lit=skyC*.85+hor*.35+sunC*(.55*(1.-w2*.75)+.12)+glow*pow(a,5.)*.6;c=mix(c,lit,w*.93);}if(eve>.001)c*=mix(vec3(1.),mix(vec3(.74,.33,.12),vec3(.36,.27,.34),smoothstep(.02,.55,e+.10*(1.-a))),eve);return c;}
 // Mountains beyond the village, one range behind another. Each is seen through more air than the last, so it turns bluer and paler, and the valleys between hold the mist.
-vec3 ranges(vec3 d,vec3 c){if(air<.01||d.y>.52||d.y<-.12)return c;float lon=atan(d.x,-d.z),e=d.y;vec3 veil=mix(hor,zen,.42)*mix(vec3(.80,.90,1.04),vec3(.60,.40,.46),eve);float a=max(dot(d,sunD),0.);veil+=glow*pow(a,5.)*.16;
- for(int i=0;i<4;i++){float k=float(i),f=3.2+k*1.5,s=k*17.3+4.;vec2 p=vec2(lon*f+s,s);float r=n2(p)*.55+n2(p*2.3+3.)*.27+n2(p*5.1+9.)*.12+n2(p*13.+1.)*.045+n2(p*41.)*.016*(k*.5);float top=((.152-k*.030)+(r-.5)*(.125-k*.012))*rise;
-  float w=smoothstep(-.0011,.0011,top-e);if(w<.001)continue;float dn=top-e,spur=n2(vec2(lon*f*7.+e*38.,e*26.+s))*.6+n2(vec2(lon*f*19.-e*60.,e*70.+s))*.4;
+float rdg(float l,float f,float s,float k){vec2 p=vec2(l*f+s,s);return n2(p)*.55+n2(p*2.3+3.)*.27+n2(p*5.1+9.)*.12+n2(p*13.+1.)*.045+n2(p*41.)*.016*(k*.5);}
+float spr(float l,float f,float s,float e){return n2(vec2(l*f*7.+e*38.,e*26.+s))*.6+n2(vec2(l*f*19.-e*60.,e*70.+s))*.4;}
+// right behind you the angle jumps from 180 to -180: the last stretch melts into what comes after the jump
+vec3 ranges(vec3 d,vec3 c){if(air<.01||d.y>.52||d.y<-.12)return c;float lon=atan(d.x,-d.z),e=d.y,l2=lon-6.2831853,jb=smoothstep(2.55,3.1,lon);vec3 veil=mix(hor,zen,.42)*mix(vec3(.80,.90,1.04),vec3(.60,.40,.46),eve);float a=max(dot(d,sunD),0.);veil+=glow*pow(a,5.)*.16;
+ for(int i=0;i<4;i++){float k=float(i),f=3.2+k*1.5,s=k*17.3+4.;float r=rdg(lon,f,s,k);if(jb>0.)r=mix(r,rdg(l2,f,s,k),jb);float top=((.152-k*.030)+(r-.5)*(.125-k*.012))*rise;
+  float w=smoothstep(-.0011,.0011,top-e);if(w<.001)continue;float dn=top-e,spur=spr(lon,f,s,e);if(jb>0.)spur=mix(spur,spr(l2,f,s,e),jb);float ml=n2(vec2(lon*5.+t*.006+k*7.,k));if(jb>0.)ml=mix(ml,n2(vec2(l2*5.+t*.006+k*7.,k)),jb);
   vec3 body=vec3(.030,.052,.028)*(skyC*1.1+sunC*(.10+.34*smoothstep(.35,.75,spur)));float far=mix(.84,.34,k/3.);vec3 m=mix(body,veil,far);
   // mist lies in the valley at the foot of each range, thicker at dawn
-  float lay=smoothstep(.012+.055*dawn,.0,e-(.020-k*.012)-.030*(n2(vec2(lon*5.+t*.006+k*7.,k))-.35)*(1.+dawn))*(.22+.70*dawn);m=mix(m,mix(veil,fog.rgb,.45)*(1.+.25*dawn)+glow*pow(a,4.)*.10,lay);c=mix(c,m,w*air);}
+  float lay=smoothstep(.012+.055*dawn,.0,e-(.020-k*.012)-.030*(ml-.35)*(1.+dawn))*(.22+.70*dawn);m=mix(m,mix(veil,fog.rgb,.45)*(1.+.25*dawn)+glow*pow(a,4.)*.10,lay);c=mix(c,m,w*air);}
  return c;}
 vec2 atl(vec3 d){float lon=atan(d.x,-d.z)-ang.x;lon=mod(lon+3.14159265,6.2831853)-3.14159265;float a=asin(clamp(d.y,-1.,1.));return vec2((lon+ang.y)/(2.*ang.y),a<wp.x?wp.z*(a-ang.z)/max(wp.x-ang.z,1e-4):a>wp.y?wp.w+(1.-wp.w)*(a-wp.y)/max(ang.w-wp.y,1e-4):wp.z+(wp.w-wp.z)*(a-wp.x)/(wp.y-wp.x));}
 // the panorama can come in two pieces, each with its own sharpness
@@ -282,7 +285,7 @@ void main(){vec3 d=normalize(vr);vec2 ed=vec2(ang.y>3.14?.000005:.0002,.0002),uv
   const mh=((h+24-18.4)%24)/11*9+8,moon=sunAt(cl(mh,8,17)),useMoon=el<-2.5,k=useMoon?moon:s;if(useMoon){const q=nt*.085*(1-.85*rn);sc[0]=.50*q;sc[1]=.66*q;sc[2]=1.0*q}
   U.sunC.value.set(...sc);U.skyC.value.set(...sk);U.sunD.value.copy(s.d);U.moonD.value.copy(moon.d);U.keyD.value.copy(k.d);U.night.value=nt;
   const dusk=Math.exp(-Math.pow((el+1)/6.5,2));U.zen.value.set(mix(.0022,.17,day),mix(.0040,.33,day),mix(.0125,.66,day));U.hor.value.set(mix(.006,.62,day)+dusk*.42,mix(.009,.72,day)+dusk*.10,mix(.022,.86,day)-dusk*.18*day);U.glow.value.set(1.5,.80,.36).multiplyScalar(mix(.35,1,low)*sm(-9,1,el));if(rn>.001){const g=mix(.0026,.40,day);U.zen.value.lerp(V(g*.86,g*.94,g*1.06),rn*.92);U.hor.value.lerp(V(g*1.22,g*1.28,g*1.36),rn*.92);U.glow.value.multiplyScalar(1-rn)}
-  {const e=h>12?dusk*sm(-9,-1,el)*(1-sm(5,15,el))*lk.eve:0;U.eve.value=e;if(e>.001){U.hor.value.lerp(V(.62,.27,.13),e);U.zen.value.lerp(V(.085,.12,.27),e);U.glow.value.multiplyScalar(1-.35*e)}}{const b=lk.blue*ld;U.zen.value.lerp(V(.075,.20,.60),b);U.hor.value.lerp(V(.40,.56,.80),b*(1-dusk))}if(world.cable)world.cable.visible=cur?.n==='village'&&world.view!=='room';{const inR0=world.view==='room',A=lk.air,am=h<12?1:0,dw=Math.exp(-Math.pow((h-6.75)/1.05,2));U.air.value=A;U.rise.value=cur?.n==='farm'?2.3:1.35;U.dawn.value=dw;U.beam.value=cur?.n==='farm'&&!inR0?A*sm(1.5,7,el)*(1-sm(20,40,el))*(1-.55*cover)*.32:0;FX.sunAt(k.d,cam,A*(inR0?0:1)*sm(-1.5,2,el)*(1-sm(24,44,el))*(1-.6*cover),sc);
+  {const e=h>12?dusk*sm(-9,-1,el)*(1-sm(5,15,el))*lk.eve:0;U.eve.value=e;if(e>.001){U.hor.value.lerp(V(.62,.27,.13),e);U.zen.value.lerp(V(.085,.12,.27),e);U.glow.value.multiplyScalar(1-.35*e)}}{const b=lk.blue*ld;U.zen.value.lerp(V(.075,.20,.60),b);U.hor.value.lerp(V(.40,.56,.80),b*(1-dusk))}if(world.cable)world.cable.visible=cur?.n==='village'&&world.view!=='room';{const inR0=world.view==='room',A=lk.air,am=h<12?1:0,dw=Math.exp(-Math.pow((h-6.75)/1.05,2));U.air.value=A;U.rise.value=cur?.rise??(cur?.n==='farm'?2.3:1.35);U.dawn.value=dw;U.beam.value=cur?.n==='farm'&&!inR0?A*sm(1.5,7,el)*(1-sm(20,40,el))*(1-.55*cover)*.32*(cur.beam??1):0;FX.sunAt(k.d,cam,A*(inR0?0:1)*sm(-1.5,2,el)*(1-sm(24,44,el))*(1-.6*cover),sc);
    // before sunrise the light is blue and rose, not brown
    if(A&&am){const q=dusk*A;U.hor.value.x-=.15*q;U.hor.value.y+=.055*q;U.hor.value.z+=.26*q;U.zen.value.x+=.02*q;U.zen.value.z+=.07*q}}const shp=cur?.n==='village'&&world.view!=='room'&&!world.hold?shopWay():0;FX.last.uniforms.con.value=mix(lq('con'),1+(lq('con')-1)*.35,shp);FX.last.uniforms.sat.value=lq('sat');FX.last.uniforms.bl.value=lq('bloom');
   U.fog.value.set(mix(.004,.40,day)+dusk*.05,mix(.006,.44,day)+dusk*.025,mix(.013,.52,day)+dusk*.015,mix(.0022,.0105,mist)*hzq);if(lk.air&&h<12){const q=dusk*lk.air;U.fog.value.x-=.022*q;U.fog.value.y+=.012*q;U.fog.value.z+=.040*q}{const hz=hzq,q0=mix(1,hz,.45);U.fog.value.x*=q0;U.fog.value.y*=q0;U.fog.value.z*=q0;const w=U.fog.value.w,q=VIEWS[world.view].area==='room'?0:w*(1+w*42);scene.fog.density=q;scene.fog.color.setRGB(U.fog.value.x,U.fog.value.y,U.fog.value.z)}
@@ -296,7 +299,7 @@ void main(){vec3 d=normalize(vr);vec2 ed=vec2(ang.y>3.14?.000005:.0002,.0002),uv
   E={h,el,day,nt,sc,sk,k,hr,wgt,lampv:U.lampC.value,inside}};
  // sunlight reaching a point on the ground, read from the same layers the scene uses
  const vert=(v,a)=>{const q=v.warp;if(!q)return(a-v.lor)/(v.hir-v.lor);const l=q[0]*R,h=q[1]*R;return a<l?q[2]*(a-v.lor)/(l-v.lor):a>h?q[3]+(1-q[3])*(a-h)/(v.hir-h):q[2]+(q[3]-q[2])*(a-l)/(h-l)};
- const litAt=p=>{const v=cur;if(!v||!v.probe.length)return 1;const d=p.clone().sub(v.eye),D=d.length();d.divideScalar(D);let lon=Math.atan2(d.x,-d.z)-v.head0;lon=Math.atan2(Math.sin(lon),Math.cos(lon));const u=(lon+v.lonr)/(2*v.lonr),w=1-vert(v,Math.asin(d.y));if(u<0||u>1||w<0||w>1)return .7;let s=0;for(const[q,g]of E.wgt){const c=v.probe[Math.floor(q/3)];if(!c)continue;const x=Math.min(c.width-1,u*c.width|0),y=Math.min(c.height-1,w*c.height|0);let a=0,n=0;for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){const X=cl(x+i,0,c.width-1),Y=cl(y+j,0,c.height-1);const t=c.data[(Y*c.width+X)*4+q%3]/255;a+=t*t;n++}s+=g*a/n*v.rmax}return cl(s/Math.max(.25,Math.sin(Math.max(E.k.el,.06))*1.05))};world.litAt=litAt;
+ const litAt=p=>{const v=cur;if(!v||!v.probe.length)return 1;const d=p.clone().sub(v.eye),D=d.length();d.divideScalar(D);let lon=Math.atan2(d.x,-d.z)-v.head0;lon=Math.atan2(Math.sin(lon),Math.cos(lon));const u=(lon+v.lonr)/(2*v.lonr),w=1-vert(v,Math.asin(d.y));if(u<0||u>1||w<0||w>1)return .7;let s=0;for(const[q,g]of E.wgt){const c=v.probe[Math.floor(q/3)];if(!c)continue;const x=Math.min(c.width-1,u*c.width|0),y=Math.min(c.height-1,w*c.height|0);let a=0,n=0;for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){const X=v.lonr>3.13?(x+i+c.width)%c.width:cl(x+i,0,c.width-1),Y=cl(y+j,0,c.height-1);const t=c.data[(Y*c.width+X)*4+q%3]/255;a+=t*t;n++}s+=g*a/n*v.rmax}return cl(s/Math.max(.25,Math.sin(Math.max(E.k.el,.06))*1.05))};world.litAt=litAt;
  // by the fire: how much of the night's soft light is left on people, how strongly the flames light them, and how far the bulb under the eave is turned down
  const FIRE={fill:.19,z:11,bulb:.76};
  const lampHere=(x,z)=>{const d=Math.hypot(x-U.shopC.value.x,z-U.shopC.value.y);return Math.max(E.lampv,U.shopC.value.z*(1-sm(3.6,6.2,d)))*(1-.92*U.cl.value*(1-sm(2.2,4.2,d)))};
@@ -313,9 +316,11 @@ void main(){vec3 d=normalize(vr);vec2 ed=vec2(ang.y>3.14?.000005:.0002,.0002),uv
  world.scaleBack=()=>{world.zoomTo=1;world.zr=1.7;world.user=0;glide=null};
  const grab=()=>{lead=null;if(fing.size===1){const[id,p]=[...fing][0];lead={id,x:p[0],y:p[1],t:p[2],far:0};glide={y:world.yaw,p:world.pitch,vy:0,vp:0,on:1}}else glide=null};
  world.regrab=()=>grab();
- // the road up to the farm: is it in front of you, and was it what you tapped
- const RD=[72,97,-9,17];world.roadAhead=()=>{if(cur?.n!=='village'||!(cur.lonr>2.3))return false;const a=-Math.atan2(Math.sin(world.yaw),Math.cos(world.yaw))/R;return a>68&&a<101};
- world.atRoad=(x,y)=>{if(!world.roadAhead())return false;const b=canvas.getBoundingClientRect(),p=V((x-b.left)/b.width*2-1,1-(y-b.top)/b.height*2,.5).unproject(cam).sub(cam.position).normalize(),a=Math.atan2(p.x,-p.z)/R,e=Math.asin(p.y)/R;return a>RD[0]&&a<RD[1]&&e>RD[2]&&e<RD[3]};
+ // the road to the next place: is it in front of you, and was it what you tapped. view.json says where it lies, in scene degrees
+ // (az may run past 180, as in [166,194]); it only counts where you can turn all the way round to it
+ const ROAD={village:{az:[72,97],lat:[-9,17],ahead:[68,101],to:'farm'}},road=()=>{const q=cur&&(cur.road||ROAD[cur.n]);return q&&cur.lonr>(cur.n==='village'?2.3:3.13)?q:null},between=(a,[p,q])=>{const d=((a-p)%360+360)%360;return d>0&&d<q-p};
+ world.roadAhead=()=>{const q=road();return!!q&&between(-world.yaw/R,q.ahead)};world.roadTo=()=>world.roadAhead()?road().to:'';
+ world.atRoad=(x,y)=>{if(!world.roadAhead())return false;const b=canvas.getBoundingClientRect(),p=V((x-b.left)/b.width*2-1,1-(y-b.top)/b.height*2,.5).unproject(cam).sub(cam.position).normalize(),a=Math.atan2(p.x,-p.z)/R,e=Math.asin(p.y)/R;const q=road();return between(a,q.az)&&e>q.lat[0]&&e<q.lat[1]};
  canvas.style.touchAction='none';canvas.addEventListener('pointerdown',e=>{fing.set(e.pointerId,[e.clientX,e.clientY,e.timeStamp]);try{canvas.setPointerCapture(e.pointerId)}catch{}grab()});
  canvas.addEventListener('pointermove',e=>{const f=fing.get(e.pointerId);if(!f)return;f[0]=e.clientX;f[1]=e.clientY;f[2]=e.timeStamp;if(world.held){lead=null;glide=null;return}
   if(fing.size>1)return; // no zoom: he is always seen from the distance the scene was made for
@@ -324,8 +329,8 @@ void main(){vec3 d=normalize(vr);vec2 ed=vec2(ang.y>3.14?.000005:.0002,.0002),uv
  for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{const was=fing.size;if(!fing.delete(e.pointerId))return;if(was===1&&glide){glide.on=0;if(!lead?.far)glide=null;else if(e.timeStamp-lead.t>70)glide.vy=glide.vp=0;lead=null}else grab()});
  // turning only ever looks around: no drag leaves the farm (James, 1 Jan 2027)
  const NEXT={house:{right:'farm'},street:{right:'farm'}},push={v:0,s:0,to:null,gone:0};
- const round0=()=>cur?.n==='village'&&cur.lonr>3.13;
- const pan=(dt,lim,pl,ph,wrap,mid)=>{if(!glide)return;if(!glide.on){const f=Math.exp(-dt*4.2);glide.y+=glide.vy*dt;glide.p+=glide.vp*dt;glide.vy*=f;glide.vp*=f}{const q=wrap(glide.y-mid),end=q<0&&cur?.n==='village'?Math.min(lim,1.57+mid):lim,round=cur?.lonr>3.13,to=round?null:NEXT[world.view]?.[q<0?'right':'left'];if(glide.on&&to&&(Math.abs(q)>end||push.v)){push.to=to;push.v=Math.max(0,push.v+Math.abs(q)-end);if(push.v>.11){world.onEvent('beyond',to);push.v=.11;push.gone=1;glide=null;lead=null;return}}if(!round||cur.n!=='village')glide.y=mid+cl(q,-end,lim)}
+ const round0=()=>!!cur&&cur.lonr>3.13; // a full circle, whichever place it is
+ const pan=(dt,lim,pl,ph,wrap,mid)=>{if(!glide)return;if(!glide.on){const f=Math.exp(-dt*4.2);glide.y+=glide.vy*dt;glide.p+=glide.vp*dt;glide.vy*=f;glide.vp*=f}{const q=wrap(glide.y-mid),end=q<0&&cur?.n==='village'?Math.min(lim,1.57+mid):lim,round=cur?.lonr>3.13,to=round?null:NEXT[world.view]?.[q<0?'right':'left'];if(glide.on&&to&&(Math.abs(q)>end||push.v)){push.to=to;push.v=Math.max(0,push.v+Math.abs(q)-end);if(push.v>.11){world.onEvent('beyond',to);push.v=.11;push.gone=1;glide=null;lead=null;return}}if(!round)glide.y=mid+cl(q,-end,lim)}
   // turning towards the stall and the road, the eye comes up off the ground to the hill
   if(cur?.n==='village'){const k=sm(.75,1.35,-wrap(glide.y)),d=Math.abs(wrap(glide.y-(push.y??glide.y)));glide.p+=(-.045-glide.p)*k*(1-Math.exp(-d*5));push.y=glide.y}glide.p=cl(glide.p,pl,ph);const a=1-Math.exp(-dt*24); // eased along the picture, never through the side that is not there
   const gap=round0()?wrap(glide.y-world.yaw):glide.y-mid-wrap(world.yaw-mid);world.yaw+=gap*a; // always the short way, also where the circle closes
@@ -414,7 +419,7 @@ void main(){vec3 d=normalize(vr);vec2 ed=vec2(ang.y>3.14?.000005:.0002,.0002),uv
   const limAt=f=>{if(cur.lonr>3.13)return 9; // a full circle has no ends
    const t=Math.tan(f*R/2),a=Math.abs(world.pitch);return Math.max(0,lonr-Math.atan2(t*cam.aspect,Math.max(.05,Math.cos(a)-Math.sin(a)*t))*1.03)};
   if(!glide?.on&&!push.gone)push.v=Math.max(0,push.v-dt*.7);push.s+=(push.v/.11-push.s)*(1-Math.exp(-dt*9));if(push.s<.002)push.s=0;world.push=push.s;world.pushTo=push.s>.02?push.to:null;
-  if(world.snap&&world.arrive){const a=world.arrive;world.arrive=null;push.v=push.s=push.gone=0;world.snap=0;{const e=limAt(fov*a.z);world.yaw=mid+(a.home?cl(wrap(ty-mid),-e,e):a.side*(a.side<0&&cur?.n==='village'?Math.min(e,1.57+mid):e))}world.pitch=a.pitch??tp;world.yv=world.pv=world.ldv=0;world.user=a.stay;cf=fov*a.z}else if(world.snap)push.v=push.s=push.gone=0;
+  if(world.snap&&world.arrive){const a=world.arrive;world.arrive=null;push.v=push.s=push.gone=0;world.snap=0;{const e=limAt(fov*a.z);world.yaw=mid+(a.home?cl(wrap(ty-mid),-e,e):round0()&&cur.n!=='village'?wrap(ty-mid)+a.side*.6:a.side*(a.side<0&&cur?.n==='village'?Math.min(e,1.57+mid):e))}world.pitch=a.pitch??tp;world.yv=world.pv=world.ldv=0;world.user=a.stay;cf=fov*a.z}else if(world.snap)push.v=push.s=push.gone=0;
   if(!world.user&&!busyHand()&&!world.hold){const rel=wrap(world.yaw-mid),t_=cl(wrap(ty-mid),-limAt(fov),limAt(fov)),to=cur.lonr>3.13?rel+wrap(t_-rel):t_; // measured from the middle of the picture, so it never turns through the side that is not there
    if(world.snap){world.yaw=mid+to;world.pitch=tp;world.yv=world.pv=world.ldv=0}
    else{// lead him a little while he walks, so there is room in front of him
