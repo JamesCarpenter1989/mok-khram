@@ -1,16 +1,16 @@
 // Baan Mok Khram, live. Each place is a path-traced panorama split into layers (skylight, 16 sun positions, lamps, depth),
 // so the sun, clouds, moon, mist and lamps change in real time while live 3D people, animals and cloth stand inside it.
-import{nightSky}from'./sky.js?v=1798910046';
+import{nightSky}from'./sky.js?v=1798914865';
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798910046';
-import {Garment,Washing} from './cloth.js?v=1798910046';
-import {Animals} from './animals.js?v=1798910046';
-import {Folk} from './folk.js?v=1798910046';
-import {Stall} from './stall.js?v=1798910046';
-import {Film} from './film.js?v=1798910046';
-import {Cook,COOK} from './cook.js?v=1798910046';
-import {Fix,FIX,way} from './fix.js?v=1798910046';
-import {SHOP,shopOpen} from './day.js?v=1798910046';
+import {Body} from './body.js?v=1798914865';
+import {Garment,Washing} from './cloth.js?v=1798914865';
+import {Animals} from './animals.js?v=1798914865';
+import {Folk} from './folk.js?v=1798914865';
+import {Stall} from './stall.js?v=1798914865';
+import {Film} from './film.js?v=1798914865';
+import {Cook,COOK} from './cook.js?v=1798914865';
+import {Fix,FIX,way} from './fix.js?v=1798914865';
+import {SHOP,shopOpen} from './day.js?v=1798914865';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // measured light can dip below zero on the side facing away: keep the soft light that always reaches in there
 THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(/(vec3 shGetIrradianceAt[\s\S]*?)return result;/,'$1return max(result,shCoefficients[0]*.886227*.34);');
@@ -109,7 +109,8 @@ vec3 heaven(vec3 d){float e=max(d.y,0.);vec3 c=mix(hor,zen,pow(smoothstep(0.,.75
  if(d.y>.015){vec2 q=eye.xz+d.xz/d.y*420.;float w=cloudAt(q)*smoothstep(.07,.25,d.y);float w2=cloudAt(q+keyD.xz*55.);vec3 lit=skyC*.85+hor*.35+sunC*(.55*(1.-w2*.75)+.12)+glow*pow(a,5.)*.6;if(night>.01){float L=dot(lit,vec3(.25,.60,.15));lit=mix(lit,vec3(.80,.94,1.20)*L*.42,night);lit+=night*(.22+.78*moonK)*vec3(.90,.96,1.05)*(pow(mm,8.)*.016+pow(mm,120.)*.085)*(1.25-w2*.75)*(1.35-w);lit*=.55+.60*n2(q*.0125+wt*.0009)+.30*n2(q*.041);w*=.90;}c=mix(c,lit,w*.93);}if(eve>.001)c*=mix(vec3(1.),mix(vec3(.74,.33,.12),vec3(.36,.27,.34),smoothstep(.02,.55,e+.10*(1.-a))),eve);return c;}
 // Mountains beyond the village, one range behind another. Each is seen through more air than the last, so it turns bluer and paler, and the valleys between hold the mist.
 float rdg(float l,float f,float s,float k){vec2 p=vec2(l*f+s,s);return n2(p)*.55+n2(p*2.3+3.)*.27+n2(p*5.1+9.)*.12+n2(p*13.+1.)*.045+n2(p*41.)*.016*(k*.5);}
-float spr(float l,float f,float s,float e){return n2(vec2(l*f*7.+e*38.,e*26.+s))*.6+n2(vec2(l*f*19.-e*60.,e*70.+s))*.4;}
+// how a wooded slope falls away: spurs that branch and wander, as broad as they are tall. Never stretched one way: that read as zebra stripes (James, 2 Jan 2027)
+float spr(float l,float f,float s,float e){vec2 p=vec2(l*f*5.2,e*f*6.4+s);p+=(vec2(n2(p*.55+s),n2(p*.55+s+31.))-.5)*1.5;float a=1.-abs(n2(p)*2.-1.);vec2 q=p*2.1+vec2(a*.9,7.);float b=1.-abs(n2(q)*2.-1.);return a*a*.26+b*.24+n2(q*2.7+3.)*.20+.15;}
 // right behind you the angle jumps from 180 to -180: the last stretch melts into what comes after the jump
 vec3 ranges(vec3 d,vec3 c){if(air<.01||d.y>.52||d.y<-.12)return c;float mst=smoothstep(.0025,.0095,fog.w);float lon=atan(d.x,-d.z),e=d.y,l2=lon-6.2831853,jb=smoothstep(2.55,3.1,lon);vec3 veil=mix(hor,zen,.42)*mix(vec3(.80,.90,1.04),vec3(.60,.40,.46),eve);float a=max(dot(d,sunD),0.);veil+=glow*pow(a,5.)*.16;if(night>.01){float L=dot(veil,vec3(.25,.60,.15));veil=mix(veil,vec3(.60,.88,1.55)*L*.62,night*.85);}
  for(int i=0;i<4;i++){float k=float(i),f=3.2+k*1.5,s=k*17.3+4.;float r=rdg(lon,f,s,k);if(jb>0.)r=mix(r,rdg(l2,f,s,k),jb);float top=((.152-k*.030)+(r-.5)*(.125-k*.012))*rise;
