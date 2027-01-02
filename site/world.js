@@ -1,16 +1,16 @@
 // Baan Mok Khram, live. Each place is a path-traced panorama split into layers (skylight, 16 sun positions, lamps, depth),
 // so the sun, clouds, moon, mist and lamps change in real time while live 3D people, animals and cloth stand inside it.
-import{nightSky}from'./sky.js?v=1798883704';
+import{nightSky}from'./sky.js?v=1798885590';
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798883704';
-import {Garment,Washing} from './cloth.js?v=1798883704';
-import {Animals} from './animals.js?v=1798883704';
-import {Folk} from './folk.js?v=1798883704';
-import {Stall} from './stall.js?v=1798883704';
-import {Film} from './film.js?v=1798883704';
-import {Cook,COOK} from './cook.js?v=1798883704';
-import {Fix,FIX,way} from './fix.js?v=1798883704';
-import {SHOP,shopOpen} from './day.js?v=1798883704';
+import {Body} from './body.js?v=1798885590';
+import {Garment,Washing} from './cloth.js?v=1798885590';
+import {Animals} from './animals.js?v=1798885590';
+import {Folk} from './folk.js?v=1798885590';
+import {Stall} from './stall.js?v=1798885590';
+import {Film} from './film.js?v=1798885590';
+import {Cook,COOK} from './cook.js?v=1798885590';
+import {Fix,FIX,way} from './fix.js?v=1798885590';
+import {SHOP,shopOpen} from './day.js?v=1798885590';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // measured light can dip below zero on the side facing away: keep the soft light that always reaches in there
 THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(/(vec3 shGetIrradianceAt[\s\S]*?)return result;/,'$1return max(result,shCoefficients[0]*.886227*.34);');
@@ -163,7 +163,7 @@ void main(){vec3 d=normalize(vr);vec2 ed=vec2(ang.y>3.14?.000005:.0002,.0002),uv
  vec4 b=ss>.5?skySoft(uv,fx,fy):skyAt(uv);float L=0.;vec2 o=vec2(0.);if(indoor<.5){float g0=leafAt(uv);if(g0>.25){vec3 w3=eye+d*min(D,60.);vec2 w=w3.xz+vec2(1.1,-.8)*w3.y; // height counts too, or a gust crosses the trees as one straight line
   float gust=(.45+.85*smoothstep(.1,.9,.65*n2(w*.09-vec2(.30,.11)*wt)+.35*n2(w.yx*.23+vec2(t*.17,-t*.21))))*wind,far=n2(w*.31+5.)*6.28;
   vec2 K=vec2(1.15/ang.y,1.15*(wp.w-wp.z)/(wp.y-wp.x));vec2 an=uv/K*1.15; // radians: whole branches (8 degrees and more) lean together, leaves only tremble. The push must change slowly from leaf to leaf or it smears them
-  float pa=n2(an*7.)*6.28,pb=n2(an*7.+17.)*6.28,pc=n2(an*26.+5.)*6.28;vec2 q=(vec2(sin(t*1.25+pa)*.0021+sin(t*.63+pb)*.0013,sin(t*1.05+pb)*.0007)+vec2(sin(t*3.9+pc),cos(t*3.3+pc))*.00022)*K*gust/clamp(min(D,60.)*.12,.7,3.);
+  float pa=n2(an*7.)*6.28,pb=n2(an*7.+17.)*6.28,pc=n2(an*26.+5.)*6.28;vec2 q=(vec2(sin(t*1.25+pa)*.0021+sin(t*.63+pb)*.0013,sin(t*1.05+pb)*.0007)+vec2(sin(t*3.9+pc),cos(t*3.3+pc))*.00022)*.5*K*gust/clamp(min(D,60.)*.12,.7,3.);
   // stay clear of solid edges
   if(min(leafAt(uv+q),min(leafAt(uv+q*1.6+vec2(px.x*3.,0.)),leafAt(uv+q*1.6-vec2(px.x*3.,0.))))>.25){o=q;b=ss>.5?skySoft(uv+o,fx,fy):skyAt(uv+o);D2=dist2(uv+o);D=D2.z>.5?D2.y:D2.x;L=step(.75,g0);}}}
  // up close the main picture is stretched: bring its edges back. The sharper inset needs none
