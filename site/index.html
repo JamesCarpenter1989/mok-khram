@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1b2140">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="ui/icon192.png"><link rel="apple-touch-icon" href="ui/icon180.png">
 <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="./net.js?v=1798883545"></script><script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
+<script src="./net.js?v=1798883704"></script><script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
 <style>
 :root{color-scheme:dark;--hemp:#fff6e8;--indigo:#1b2042;--cloth:#c62a49;--gold:#ffd98a;--red:#d3283f;--ink:#17181d;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}html{overflow:clip}
@@ -92,7 +92,7 @@ if(!hit&&c)v.addEventListener('playing',()=>setTimeout(()=>fetch(f).then(r=>r.st
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&v.isConnected)v.play().catch(()=>{})});
 </script>
 <script type="module">
-import{start,PLACE,VIEWS}from'./world.js?v=1798883545';import{plan,SAY}from'./day.js?v=1798883545';import{karaoke}from'./karaoke.js?v=1798883545';import{Talk,store,HELLO,time,setHour,Lines}from'./talk.js?v=1798883545';import{Cloud}from'./cloud.js?v=1798883545';import{Keep}from'./keep.js?v=1798883545';import{Ambience}from'./sound.js?v=1798883545';import{CookSound}from'./cook.js?v=1798883545';import{FixSound}from'./fix.js?v=1798883545';
+import{start,PLACE,VIEWS}from'./world.js?v=1798883704';import{plan,SAY}from'./day.js?v=1798883704';import{karaoke}from'./karaoke.js?v=1798883704';import{Talk,store,HELLO,time,setHour,Lines}from'./talk.js?v=1798883704';import{Cloud}from'./cloud.js?v=1798883704';import{Keep}from'./keep.js?v=1798883704';import{Ambience}from'./sound.js?v=1798883704';import{CookSound}from'./cook.js?v=1798883704';import{FixSound}from'./fix.js?v=1798883704';
 const $=i=>document.getElementById(i),all=q=>document.querySelectorAll(q),log=$('log'),note=$('note'),T=new Talk(),A=new Ambience();let W,busy=false,ctl,idle=0,last,prog=0,ready=false,left=false;
 A.v=+(store.get('amb')??.45);$('av').value=A.v;$('vv').value=T.vol;
 const fresh=()=>{for(const o of log.children)o.classList.add('old');while(log.children.length>80)log.firstChild.remove()},toEnd=()=>requestAnimationFrame(()=>{const n=[...log.children].reverse().find(o=>o.classList.contains('him')&&!o.classList.contains('old'));log.scrollTop=n&&n.offsetHeight>log.clientHeight-30?n.offsetTop-log.offsetTop-14:log.scrollHeight});

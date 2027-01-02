@@ -7,7 +7,7 @@ const known=async()=>list||(list=await(await(await caches.open(BOX)).match(LIST)
 const NEXT=ROOT+'files.next.json',ask=async()=>{const r=await fetch(LIST+'?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)return null;const t=await r.text();return JSON.parse(t).files?t:null},
  use=async t=>{list=JSON.parse(t);const b=await caches.open(BOX);await b.put(LIST,new Response(t,{headers:{'content-type':'application/json'}}));await b.delete(NEXT)};
 async function newest(e){try{const b=await caches.open(BOX),n=await b.match(NEXT);if(n)await use(await n.text());const had=await known(),p=ask().catch(()=>null);if(!had){const t=await p;if(t)await use(t);return known()}
-  let late=0;const t=await Promise.race([p,new Promise(q=>setTimeout(q,350))]).then(t=>{if(t===undefined)late=1;return t});if(t)await use(t);else if(late)e.waitUntil(p.then(t=>t&&b.put(NEXT,new Response(t))).catch(()=>{}))}catch{}return known()};
+  let late=0;const t=await Promise.race([p,new Promise(q=>setTimeout(q,1100))]).then(t=>{if(t===undefined)late=1;return t});if(t)await use(t);else if(late)e.waitUntil(p.then(t=>t&&b.put(NEXT,new Response(t))).catch(()=>{}))}catch{}return known()};
 async function give(e,p,nav){const l=nav?await newest(e):await known(),h=l?.files[p];if(!h)return fetch(e.request);const box=await caches.open(BOX),k=key(p,h);
  if(e.request.cache!=='reload'){const hit=await box.match(k);if(hit)return hit}
  let r;try{r=await fetch(k)}catch(x){const old=nav&&(await box.keys()).find(q=>q.url.startsWith(ROOT+p+'?h='));if(old)return box.match(old);throw x}if(r.status!==200)return r;const c=r.clone();
