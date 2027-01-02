@@ -1,16 +1,16 @@
 // Baan Mok Khram, live. Each place is a path-traced panorama split into layers (skylight, 16 sun positions, lamps, depth),
 // so the sun, clouds, moon, mist and lamps change in real time while live 3D people, animals and cloth stand inside it.
-import{nightSky}from'./sky.js?v=1798889825';
+import{nightSky}from'./sky.js?v=1798896362';
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798889825';
-import {Garment,Washing} from './cloth.js?v=1798889825';
-import {Animals} from './animals.js?v=1798889825';
-import {Folk} from './folk.js?v=1798889825';
-import {Stall} from './stall.js?v=1798889825';
-import {Film} from './film.js?v=1798889825';
-import {Cook,COOK} from './cook.js?v=1798889825';
-import {Fix,FIX,way} from './fix.js?v=1798889825';
-import {SHOP,shopOpen} from './day.js?v=1798889825';
+import {Body} from './body.js?v=1798896362';
+import {Garment,Washing} from './cloth.js?v=1798896362';
+import {Animals} from './animals.js?v=1798896362';
+import {Folk} from './folk.js?v=1798896362';
+import {Stall} from './stall.js?v=1798896362';
+import {Film} from './film.js?v=1798896362';
+import {Cook,COOK} from './cook.js?v=1798896362';
+import {Fix,FIX,way} from './fix.js?v=1798896362';
+import {SHOP,shopOpen} from './day.js?v=1798896362';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // measured light can dip below zero on the side facing away: keep the soft light that always reaches in there
 THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(/(vec3 shGetIrradianceAt[\s\S]*?)return result;/,'$1return max(result,shCoefficients[0]*.886227*.34);');
@@ -410,20 +410,21 @@ void main(){vec3 d=normalize(vr);vec2 ed=vec2(ang.y>3.14?.000005:.0002,.0002),uv
   world.user=Math.max(0,world.user-dt);const port=cam.aspect<1,ey=cur.eye,sl=st.mode==='sleep',e=world.zoom,vil=cur.n==='village';let ty,tp,fov;
   // how far back we stand: James chose half as wide again everywhere outdoors (2 Jan 2027, "2"); the bedroom is small and stays as it was
   world.zoomTo=port&&world.view!=='room'?1.5:1;if(world.snap||world.snapL||world.lv!==world.view){world.scale=world.zoomTo;world.lv=world.view}
+  const WIDE=port&&world.view!=='room'?82:0; // one width for the whole outdoors, so turning round or a breath never zooms
   if(world.view==='room'){const c=V(.98,.50,-2.62).lerp(V(.52,.55,-2.62),sl&&here?1-sm(.55,.95,world.scale):0).sub(ey);ty=Math.atan2(-c.x,-c.z);auto=port?64-22*e:46-10*e;fov=cl(auto*world.scale,ZMIN,ZMAX());if(e>.5&&sl&&here){const f=V(.52,.55,-2.62).sub(ey);ty=Math.atan2(-f.x,-f.z);c.copy(f)}tp=Math.atan2(c.y,Math.hypot(c.x,c.z))-(port?fov*R*.15:0)}
   else if(vil){
    // head to toe: the lens is chosen from how far away he is, and his feet rest just above the words. Zoomed right in, his face is kept in the picture instead
    const him=here&&(route||PLACE[world.task].view===world.view),q=him?man.position:world.view==='street'?V(PLACE.shop.p[0],H(...PLACE.shop.p),PLACE.shop.p[1]):V(-1.9,-.05,.5),x=q.x-ey.x,z=q.z-ey.z,D=Math.hypot(x,z),up=Math.atan2(q.y+1.74-ey.y,D),dn=Math.atan2(q.y-ey.y,D),tall=up-dn;
-   const part=port?(him?mix(.385,.43,e):.32):mix(.52,.58,e);auto=cl(2*Math.atan(Math.tan(tall/2)/part)/R,port?30:24,port?66:58);if(!him&&world.view==='house')auto=port?64:50;fov=cl(auto*world.scale,ZMIN,ZMAX());
+   const part=port?(him?mix(.385,.43,e):.32):mix(.52,.58,e);auto=cl(2*Math.atan(Math.tan(tall/2)/part)/R,port?30:24,port?66:58);if(!him&&world.view==='house')auto=port?64:50;fov=WIDE||cl(auto*world.scale,ZMIN,ZMAX());
    const tn=Math.tan(fov*R/2),foot=cl(1-(Math.min(vw,620)*.352+26)/vh,.60,port?(vh<720?.65:.685):.86),big=Math.tan(tall/2)/tn;ty=Math.atan2(-x,-z);tp=mix(dn+Math.atan((2*foot-1)*tn),up-Math.atan(.50*tn),sm(.52,.80,big))}
-  else{const vis=here,c=(vis?V(man.position.x,man.position.y+(port?.62+(world.view==='farm'?.42*e:0):.95),man.position.z):V(.6,1,-3)).sub(ey);ty=Math.atan2(-c.x,-c.z);auto=port?68-4*e:46-6*e;fov=cl(auto*world.scale,ZMIN,ZMAX());tp=Math.atan2(c.y,Math.hypot(c.x,c.z))-(port?fov*R*(vh<720?.21:.15):0)}
-  if(world.task==='fix'&&world.view==='house'&&here&&!route){const q=fix.frame(cam.aspect,e,ey);ty=q.ty;tp=q.tp;auto=q.fov;fov=cl(auto*world.scale,ZMIN,ZMAX())}
-  if(world.task==='cook'&&world.view==='house'&&here&&!route){const q=cook.frame(cam.aspect,e,ey);ty=q.ty;tp=q.tp+(port?q.fov*R*.07:0);auto=q.fov;fov=cl(auto*world.scale,ZMIN,ZMAX())}
+  else{const vis=here,c=(vis?V(man.position.x,man.position.y+(port?.62+(world.view==='farm'?.42*e:0):.95),man.position.z):V(.6,1,-3)).sub(ey);ty=Math.atan2(-c.x,-c.z);auto=port?68-4*e:46-6*e;fov=WIDE||cl(auto*world.scale,ZMIN,ZMAX());tp=Math.atan2(c.y,Math.hypot(c.x,c.z))-(port?fov*R*(vh<720?.21:.15):0)}
+  if(world.task==='fix'&&world.view==='house'&&here&&!route){const q=fix.frame(cam.aspect,e,ey);ty=q.ty;tp=q.tp;auto=q.fov;fov=WIDE||cl(auto*world.scale,ZMIN,ZMAX())}
+  if(world.task==='cook'&&world.view==='house'&&here&&!route){const q=cook.frame(cam.aspect,e,ey);ty=q.ty;tp=q.tp+(port?q.fov*R*.07:0);auto=q.fov;fov=WIDE||cl(auto*world.scale,ZMIN,ZMAX())}
   // how near we stand: a set number of metres from top to bottom of a phone screen, with his head about a third of the way down. While he walks his whole body shows, feet above the little map
   if(port&&here&&!sl&&body?.wp.Head&&!E.inside&&world.view!=='room'&&(!vil||route||PLACE[world.task].view===world.view)){
-   const h=route?V(man.position.x,man.position.y+1.5,man.position.z):man.localToWorld(body.wp.Head.clone()).add(V(/sit|cook/.test(world.task)?folk.room(man):0,0,0)),q=world.near=world.near&&!world.snapL&&!world.snap?world.near.lerp(h,1-Math.exp(-dt*(route?9:1.6))):h,c=q.clone().sub(ey),D=c.length(),ck2=world.task==='cook'&&!route;
+   const h=route?V(man.position.x,man.position.y+1.5,man.position.z):man.localToWorld(body.wp.Head.clone()).add(V(/sit|cook/.test(world.task)?folk.room(man):0,0,0)),at=world.aim=route||world.snapL||world.snap||!world.aim||world.aim.distanceTo(h)>.16?h.clone():world.aim,q=world.near=world.near&&!world.snapL&&!world.snap?world.near.lerp(at,1-Math.exp(-dt*(route?9:1.6))):h,c=q.clone().sub(ey),D=c.length(),ck2=world.task==='cook'&&!route;
    const[far,mid2,close]=ck2?[4.6,4.05,3.7]:world.task==='sit'&&!route?[4.5,3.9,3.5]:[5.4,4.5,3.75],e2=route?0:e,wide=sm(1.05,1.75,world.scale),M=e2<.5?mix(far,mid2,e2*2):mix(mid2,close,e2*2-1),up=e2<.5?mix(.31,.36,e2*2):mix(.36,.33,e2*2-1);
-   auto=2*Math.atan(M/2/D)/R;fov=cl(auto*world.scale,ZMIN,ZMAX());const t=Math.tan(fov*R/2);ty=Math.atan2(-c.x,-c.z);tp=Math.atan2(c.y,Math.hypot(c.x,c.z))-Math.atan((1-2*mix(up,.47,wide))*t)}else world.near=null;
+   auto=2*Math.atan(M/2/D)/R;fov=WIDE||cl(auto*world.scale,ZMIN,ZMAX());const t=Math.tan(fov*R/2);ty=Math.atan2(-c.x,-c.z);tp=Math.atan2(c.y,Math.hypot(c.x,c.z))-Math.atan((1-2*mix(up,.47,wide))*t)}else world.near=null;
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),old=cur.was&&!stall.stage?cur.was:null,mid=old?-old.head*R:-cur.head0,lonr=old?old.lon*R:cur.lonr;
   const limAt=f=>{if(cur.lonr>3.13)return 9; // a full circle has no ends
    const t=Math.tan(f*R/2),a=Math.abs(world.pitch);return Math.max(0,lonr-Math.atan2(t*cam.aspect,Math.max(.05,Math.cos(a)-Math.sin(a)*t))*1.03)};
