@@ -1,16 +1,16 @@
 // Baan Mok Khram, live. Each place is a path-traced panorama split into layers (skylight, 16 sun positions, lamps, depth),
 // so the sun, clouds, moon, mist and lamps change in real time while live 3D people, animals and cloth stand inside it.
-import{nightSky}from'./sky.js?v=1798914865';
+import{nightSky}from'./sky.js?v=1798920371';
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798914865';
-import {Garment,Washing} from './cloth.js?v=1798914865';
-import {Animals} from './animals.js?v=1798914865';
-import {Folk} from './folk.js?v=1798914865';
-import {Stall} from './stall.js?v=1798914865';
-import {Film} from './film.js?v=1798914865';
-import {Cook,COOK} from './cook.js?v=1798914865';
-import {Fix,FIX,way} from './fix.js?v=1798914865';
-import {SHOP,shopOpen} from './day.js?v=1798914865';
+import {Body} from './body.js?v=1798920371';
+import {Garment,Washing} from './cloth.js?v=1798920371';
+import {Animals} from './animals.js?v=1798920371';
+import {Folk} from './folk.js?v=1798920371';
+import {Stall} from './stall.js?v=1798920371';
+import {Film} from './film.js?v=1798920371';
+import {Cook,COOK} from './cook.js?v=1798920371';
+import {Fix,FIX,way} from './fix.js?v=1798920371';
+import {SHOP,shopOpen} from './day.js?v=1798920371';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // measured light can dip below zero on the side facing away: keep the soft light that always reaches in there
 THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(/(vec3 shGetIrradianceAt[\s\S]*?)return result;/,'$1return max(result,shCoefficients[0]*.886227*.34);');
@@ -322,7 +322,9 @@ void main(){vec3 d=normalize(vr);vec2 ed=vec2(ang.y>3.14?.000005:.0002,.0002),uv
  world.scale=1;world.zoomTo=1;const ZMIN=12,ZMAX=()=>Math.min(world.view==='room'?105:88,((cur?cur.hir-cur.lor:2.1)/R)/1.05);let auto=46;const fing=new Map();let glide=null,lead=null;const busyHand=()=>fing.size>0||!!glide;
  // the zoom follows the fingers quickly, and drifts back slowly when he sets off for another task
  world.scaleBack=()=>{world.zoomTo=1;world.zr=1.7;world.user=0;glide=null};
- const grab=()=>{lead=null;if(fing.size===1){const[id,p]=[...fing][0];lead={id,x:p[0],y:p[1],t:p[2],far:0};glide={y:world.yaw,p:world.pitch,vy:0,vp:0,on:1}}else glide=null};
+ // a small pinch, up to a fifth closer. It stays while he looks at the same thing and eases out once the view has turned a third of a screen away
+ const PZ=1.2,pz=world.pz={v:1,to:1,d0:0,z0:1,yaw:0,pitch:0,him:0,view:''},gap=()=>{const[a,b]=[...fing.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
+ const grab=()=>{if(fing.size===2){pz.d0=Math.max(40,gap());pz.z0=pz.v}else if(pz.d0){pz.d0=0;if(pz.to<1.02)pz.to=1}lead=null;if(fing.size===1){const[id,p]=[...fing][0];lead={id,x:p[0],y:p[1],t:p[2],far:0};glide={y:world.yaw,p:world.pitch,vy:0,vp:0,on:1}}else glide=null};
  world.regrab=()=>grab();
  // the road to the next place: is it in front of you, and was it what you tapped. view.json says where it lies, in scene degrees
  // (az may run past 180, as in [166,194]); it only counts where you can turn all the way round to it
@@ -330,8 +332,9 @@ void main(){vec3 d=normalize(vr);vec2 ed=vec2(ang.y>3.14?.000005:.0002,.0002),uv
  world.roadAhead=()=>{const q=road();return!!q&&between(-world.yaw/R,q.ahead)};world.roadTo=()=>world.roadAhead()?road().to:'';
  world.atRoad=(x,y)=>{if(!world.roadAhead())return false;const b=canvas.getBoundingClientRect(),p=V((x-b.left)/b.width*2-1,1-(y-b.top)/b.height*2,.5).unproject(cam).sub(cam.position).normalize(),a=Math.atan2(p.x,-p.z)/R,e=Math.asin(p.y)/R;const q=road();return between(a,q.az)&&e>q.lat[0]&&e<q.lat[1]};
  canvas.style.touchAction='none';canvas.addEventListener('pointerdown',e=>{fing.set(e.pointerId,[e.clientX,e.clientY,e.timeStamp]);try{canvas.setPointerCapture(e.pointerId)}catch{}grab()});
- canvas.addEventListener('pointermove',e=>{const f=fing.get(e.pointerId);if(!f)return;f[0]=e.clientX;f[1]=e.clientY;f[2]=e.timeStamp;if(world.held){lead=null;glide=null;return}
-  if(fing.size>1)return; // no zoom: he is always seen from the distance the scene was made for
+ canvas.addEventListener('pointermove',e=>{const f=fing.get(e.pointerId);if(!f)return;f[0]=e.clientX;f[1]=e.clientY;f[2]=e.timeStamp;if(fing.size===2&&pz.d0&&!world.hold){pz.to=cl(pz.z0*gap()/pz.d0,1,PZ);pz.set=1;lead=null;glide=null;if(world.user)world.user=10;return}
+  if(world.held){lead=null;glide=null;return}
+  if(fing.size>1)return;
   if(!lead||!glide)return;if(!lead.far){if(Math.hypot(e.clientX-lead.x,e.clientY-lead.y)<6)return;lead.far=1;lead.x=e.clientX;lead.y=e.clientY;lead.t=e.timeStamp;return} // a tap is not a turn
   const k=2*Math.tan(cam.fov*R/2)/(vh||innerHeight),dx=(e.clientX-lead.x)*k,dy=(e.clientY-lead.y)*k,dt=Math.max(4,e.timeStamp-lead.t)/1000,a=1-Math.exp(-dt*28);glide.y+=dx;glide.p+=dy;glide.vy+=(dx/dt-glide.vy)*a;glide.vp+=(dy/dt-glide.vp)*a;lead.x=e.clientX;lead.y=e.clientY;lead.t=e.timeStamp;world.user=10});
  for(const n of['pointerup','pointercancel'])canvas.addEventListener(n,e=>{const was=fing.size;if(!fing.delete(e.pointerId))return;if(was===1&&glide){glide.on=0;if(!lead?.far)glide=null;else if(e.timeStamp-lead.t>70)glide.vy=glide.vp=0;lead=null}else grab()});
@@ -435,11 +438,16 @@ void main(){vec3 d=normalize(vr);vec2 ed=vec2(ang.y>3.14?.000005:.0002,.0002),uv
    if(world.snap){world.yaw=mid+to;world.pitch=tp;world.yv=world.pv=world.ldv=0}
    else{// lead him a little while he walks, so there is room in front of him
     const want=route&&world.lx!=null?cl(wrap(ty-world.lx)/Math.max(dt,1e-3),-.7,.7):0;world.ldv=(world.ldv||0)+(want-(world.ldv||0))*(1-Math.exp(-dt*3));const spring=(x,v,t,w,mx)=>{v+=(w*w*(t-x)-2*w*v)*dt;v=cl(v,-mx,mx);return[x+v*dt,v]};const w=route?2.6:1.9;let[a,av]=spring(rel,world.yv||0,cl(to+world.ldv*2.35/w,-limAt(fov),limAt(fov)),w,.78),[p,pv]=spring(world.pitch,world.pv||0,tp,w,.5);world.yaw=mid+a;world.yv=av;world.pitch=p;world.pv=pv}}else world.yv=world.pv=0;
-  world.lx=ty;world.quick=Math.max(0,(world.quick||0)-dt*.25);const zk=world.quick>0||(world.zr!==1.7&&Math.abs(world.zoomTo/world.scale-1)>.002)?14:1.5;cf+=(fov-cf)*(world.snap?1:1-Math.exp(-dt*zk));world.snap=0;cf=Math.min(cf,ZMAX());if(world.hold)cf=world.hold.fov(cam.aspect);const cp=cf*(1-.30*push.s*push.s*(3-2*Math.min(1,push.s)));cam.fov=cp;const hv=cf*R/2,lim=limAt(cf);pan(dt,lim,cur.lor+hv*1.03,cur.hir-hv*1.03,wrap,mid);world.yaw=mid+cl(wrap(world.yaw-mid),-lim,lim);world.pitch=cl(world.pitch,cur.lor+hv*1.03,cur.hir-hv*1.03);
+  world.lx=ty;world.quick=Math.max(0,(world.quick||0)-dt*.25);const zk=world.quick>0||(world.zr!==1.7&&Math.abs(world.zoomTo/world.scale-1)>.002)?14:1.5;cf+=(fov-cf)*(world.snap?1:1-Math.exp(-dt*zk));const snap0=world.snap;world.snap=0;cf=Math.min(cf,ZMAX());if(world.hold)cf=world.hold.fov(cam.aspect);const cp=cf*(1-.30*push.s*push.s*(3-2*Math.min(1,push.s)));
+  // the pinch: nothing but a narrower view of the same picture
+  if(snap0||world.hold){pz.v=pz.to=1}else{const ps=pz.d0>0;if(pz.set){pz.set=0;pz.yaw=world.yaw;pz.pitch=world.pitch;pz.view=world.view;pz.him=here&&Math.abs(wrap(world.yaw-ty))<.3}
+   else if(pz.to>1&&!ps){if(pz.him&&!world.user&&!busyHand()&&!route){pz.yaw=world.yaw;pz.pitch=world.pitch}const far=.35*2*Math.atan(Math.tan(cf*R/2)*Math.min(1,cam.aspect));if(pz.view!==world.view||Math.abs(wrap(world.yaw-pz.yaw))>far||Math.abs(world.pitch-pz.pitch)>.3)pz.to=1}
+   pz.v+=(pz.to-pz.v)*(1-Math.exp(-dt*(ps?16:1.3)));if(Math.abs(pz.to-pz.v)<.0004)pz.v=pz.to}
+  const cv=pz.v>1?2*Math.atan(Math.tan(cf*R/2)/pz.v)/R:cf;cam.fov=pz.v>1?2*Math.atan(Math.tan(cp*R/2)/pz.v)/R:cp;const hv=cv*R/2,lim=limAt(cv);pan(dt,lim,cur.lor+hv*1.03,cur.hir-hv*1.03,wrap,mid);world.yaw=mid+cl(wrap(world.yaw-mid),-lim,lim);world.pitch=cl(world.pitch,cur.lor+hv*1.03,cur.hir-hv*1.03);
   if(world.hold){world.yaw=world.hold.yaw;world.pitch=world.hold.pitch;glide=null} // the launch picture never moves
   const sway=world.sway=world.hold?0:Math.min(1,(world.sway||0)+dt*.4);cam.rotation.set(world.pitch+Math.sin(T*.31)*.0014*sway,world.yaw+Math.sin(T*.23)*.0018*sway,0);cam.position.copy(ey);cam.updateProjectionMatrix();cam.updateMatrixWorld();
   if(world.dbg){const[q,l,f]=world.dbg;cam.position.copy(man.localToWorld(V(...q)));cam.up.set(0,1,0);cam.lookAt(man.localToWorld(V(...l)));cam.fov=f;cam.updateProjectionMatrix();cam.updateMatrixWorld()}
-  {const tx=cur.tiles[0],d=tx.sky.image.width/((tx.u1-tx.u0)*2*cur.lonr/R),px=vh*r.getPixelRatio()/(2*Math.tan(cf*R/2)/R),q=d/px,n=(shutters(dt),sharp(dt,px,d));U.ss.value=q>3.2?2:q>1.6||n>1.35?1:0}
+  {const tx=cur.tiles[0],d=tx.sky.image.width/((tx.u1-tx.u0)*2*cur.lonr/R),px=vh*r.getPixelRatio()/(2*Math.tan(cv*R/2)/R),q=d/px,n=(shutters(dt),sharp(dt,px,d));U.ss.value=q>3.2?2:q>1.6||n>1.35?1:0}
   U.iv.value.copy(cam.projectionMatrixInverse).premultiply(cam.matrixWorld);const m=cam.projectionMatrix.elements;U.pj.value.set(m[10],m[14]);cam.getWorldDirection(U.fw.value);
   stall.step(dt,E,VIEWS[world.view].area==='village',E.inside?1:1-.74*cloud(4.8+E.k.d.x/Math.max(E.k.d.y,.12)*420,1.8+E.k.d.z/Math.max(E.k.d.y,.12)*420),cam,world.snapL||world.snap);stall.shadow(r);shadows();if(world.dbg)bg.visible=false;FX.render(scene,cam,T,world.dbg||E.inside?0:Math.min(1,E.sc[0]*.3)*(1-.6*cs));world.snapL=0;if(world.askTop){world.askTop=0;const gl=r.getContext(),W2=gl.drawingBufferWidth,H2=gl.drawingBufferHeight,bx=world.topBuf||(world.topBuf=new Uint8Array(32*4)),t=[0,0,0];r.setRenderTarget(null);for(const f of[.05,.10,.72,.80,.88,.94]){gl.readPixels(W2*f|0,H2-Math.round(H2*.026),32,1,gl.RGBA,gl.UNSIGNED_BYTE,bx);for(let i=0;i<128;i+=4)for(let c=0;c<3;c++)t[c]+=bx[i+c]/192}world.top=t;
   // a true picture is never pure black all over (the film lifts it): if it is, something has broken
