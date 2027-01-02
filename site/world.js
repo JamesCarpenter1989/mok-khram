@@ -1,16 +1,16 @@
 // Baan Mok Khram, live. Each place is a path-traced panorama split into layers (skylight, 16 sun positions, lamps, depth),
 // so the sun, clouds, moon, mist and lamps change in real time while live 3D people, animals and cloth stand inside it.
-import{nightSky}from'./sky.js?v=1798860034';
+import{nightSky}from'./sky.js?v=1798880900';
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798860034';
-import {Garment,Washing} from './cloth.js?v=1798860034';
-import {Animals} from './animals.js?v=1798860034';
-import {Folk} from './folk.js?v=1798860034';
-import {Stall} from './stall.js?v=1798860034';
-import {Film} from './film.js?v=1798860034';
-import {Cook,COOK} from './cook.js?v=1798860034';
-import {Fix,FIX,way} from './fix.js?v=1798860034';
-import {SHOP,shopOpen} from './day.js?v=1798860034';
+import {Body} from './body.js?v=1798880900';
+import {Garment,Washing} from './cloth.js?v=1798880900';
+import {Animals} from './animals.js?v=1798880900';
+import {Folk} from './folk.js?v=1798880900';
+import {Stall} from './stall.js?v=1798880900';
+import {Film} from './film.js?v=1798880900';
+import {Cook,COOK} from './cook.js?v=1798880900';
+import {Fix,FIX,way} from './fix.js?v=1798880900';
+import {SHOP,shopOpen} from './day.js?v=1798880900';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // measured light can dip below zero on the side facing away: keep the soft light that always reaches in there
 THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(/(vec3 shGetIrradianceAt[\s\S]*?)return result;/,'$1return max(result,shCoefficients[0]*.886227*.34);');
@@ -103,7 +103,7 @@ precision highp float;uniform sampler2D skyA,skyB,depA,depB,lamp,s0,s1,sm;unifor
 ${NOISE}
 float sh(vec3 w){vec4 q=sv*vec4(w,1.);vec3 p=q.xyz/q.w*.5+.5;if(p.z>.999||any(lessThan(p.xy,vec2(.01)))||any(greaterThan(p.xy,vec2(.99))))return 0.;float s=0.;for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++){float d=unpackRGBAToDepth(texture2D(sm,p.xy+vec2(float(i),float(j))*.0007));s+=step(d,p.z-.0022);}return s/25.;}
 float shB(vec3 w){vec3 p=(svB*vec4(w,1.)).xyz*.5+.5;if(p.z>.999||any(lessThan(p.xy,vec2(.005)))||any(greaterThan(p.xy,vec2(.995))))return 0.;float s=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=step(unpackRGBAToDepth(texture2D(sB,p.xy+vec2(float(i),float(j))*.0007)),p.z-.0025);return s/9.;}
-vec3 heaven(vec3 d){float e=max(d.y,0.);vec3 c=mix(hor,zen,pow(smoothstep(0.,.75,e),.55));float a=max(dot(d,sunD),0.);c+=glow*(pow(a,6.)*.35+pow(a,48.)*.9+smoothstep(.9994,.9998,a)*30.);
+vec3 heaven(vec3 d){float e=max(d.y,0.);vec3 c=mix(hor,zen,pow(smoothstep(0.,.75,e),.55));float a=max(dot(d,sunD),0.);c+=glow*(pow(a,6.)*.35+pow(a,48.)*.9+pow(a,900.)*1.6+smoothstep(.99988,.99996,a)*30.);
  // night: far darker and less blue than day, a breath of air-glow low down, and the moon's light in the haze around it. Stars and moon themselves are drawn by sky.js
  float mm=0.;if(night>.01){float L=dot(c,vec3(.25,.60,.15));c=mix(c,vec3(.52,.84,1.78)*L*.52+vec3(.0011,.0014,.0019)*exp(-e*4.),night);mm=max(dot(d,moonD),0.);float mk=night*(.22+.78*moonK)*smoothstep(-.02,.10,moonD.y);c+=mk*vec3(.74,.90,1.20)*(pow(mm,5000.)*.034+pow(mm,420.)*.017+pow(mm,50.)*.0075+pow(mm,6.)*.0034);}
  if(d.y>.015){vec2 q=eye.xz+d.xz/d.y*420.;float w=cloudAt(q)*smoothstep(.07,.25,d.y);float w2=cloudAt(q+keyD.xz*55.);vec3 lit=skyC*.85+hor*.35+sunC*(.55*(1.-w2*.75)+.12)+glow*pow(a,5.)*.6;if(night>.01){float L=dot(lit,vec3(.25,.60,.15));lit=mix(lit,vec3(.80,.94,1.20)*L*.42,night);lit+=night*(.22+.78*moonK)*vec3(.90,.96,1.05)*(pow(mm,8.)*.016+pow(mm,120.)*.085)*(1.25-w2*.75)*(1.35-w);lit*=.55+.60*n2(q*.0125+wt*.0009)+.30*n2(q*.041);w*=.90;}c=mix(c,lit,w*.93);}if(eve>.001)c*=mix(vec3(1.),mix(vec3(.74,.33,.12),vec3(.36,.27,.34),smoothstep(.02,.55,e+.10*(1.-a))),eve);return c;}
@@ -111,10 +111,11 @@ vec3 heaven(vec3 d){float e=max(d.y,0.);vec3 c=mix(hor,zen,pow(smoothstep(0.,.75
 float rdg(float l,float f,float s,float k){vec2 p=vec2(l*f+s,s);return n2(p)*.55+n2(p*2.3+3.)*.27+n2(p*5.1+9.)*.12+n2(p*13.+1.)*.045+n2(p*41.)*.016*(k*.5);}
 float spr(float l,float f,float s,float e){return n2(vec2(l*f*7.+e*38.,e*26.+s))*.6+n2(vec2(l*f*19.-e*60.,e*70.+s))*.4;}
 // right behind you the angle jumps from 180 to -180: the last stretch melts into what comes after the jump
-vec3 ranges(vec3 d,vec3 c){if(air<.01||d.y>.52||d.y<-.12)return c;float lon=atan(d.x,-d.z),e=d.y,l2=lon-6.2831853,jb=smoothstep(2.55,3.1,lon);vec3 veil=mix(hor,zen,.42)*mix(vec3(.80,.90,1.04),vec3(.60,.40,.46),eve);float a=max(dot(d,sunD),0.);veil+=glow*pow(a,5.)*.16;if(night>.01){float L=dot(veil,vec3(.25,.60,.15));veil=mix(veil,vec3(.60,.88,1.55)*L*.62,night*.85);}
+vec3 ranges(vec3 d,vec3 c){if(air<.01||d.y>.52||d.y<-.12)return c;float mst=smoothstep(.0025,.0095,fog.w);float lon=atan(d.x,-d.z),e=d.y,l2=lon-6.2831853,jb=smoothstep(2.55,3.1,lon);vec3 veil=mix(hor,zen,.42)*mix(vec3(.80,.90,1.04),vec3(.60,.40,.46),eve);float a=max(dot(d,sunD),0.);veil+=glow*pow(a,5.)*.16;if(night>.01){float L=dot(veil,vec3(.25,.60,.15));veil=mix(veil,vec3(.60,.88,1.55)*L*.62,night*.85);}
  for(int i=0;i<4;i++){float k=float(i),f=3.2+k*1.5,s=k*17.3+4.;float r=rdg(lon,f,s,k);if(jb>0.)r=mix(r,rdg(l2,f,s,k),jb);float top=((.152-k*.030)+(r-.5)*(.125-k*.012))*rise;
   float w=smoothstep(-.0011,.0011,top-e);if(w<.001)continue;float dn=top-e,spur=spr(lon,f,s,e);if(jb>0.)spur=mix(spur,spr(l2,f,s,e),jb);float ml=n2(vec2(lon*5.+t*.006+k*7.,k));if(jb>0.)ml=mix(ml,n2(vec2(l2*5.+t*.006+k*7.,k)),jb);
-  vec3 body=vec3(.030,.052,.028)*(skyC*1.1+sunC*(.10+.34*smoothstep(.35,.75,spur)));float far=mix(.84,.34,k/3.);vec3 m=mix(body,veil,far);
+  vec3 body=vec3(.030,.052,.028)*(skyC*1.1+sunC*(.10+.34*smoothstep(.35,.75,spur)));float far=mix(.84,.34,k/3.);float sl=spr(lon+.010*sign(sunD.x*cos(lon)+sunD.z*sin(lon)+1e-4),f,s,e)-spur;body*=1.+clamp(sl*1.3,-.4,.6);vec3 m=mix(body,veil*(1.-.10*(k-1.)),far);m*=1.+clamp(sl,-.3,.3)*(1.-far)*.40;
+  {float fo=(1.-exp(-dn*(13.+7.*k)))*mix(.34,.86,mst);vec3 mc=mix(mix(veil,fog.rgb,.55),fog.rgb*(1.+.35*dawn),mst)+glow*pow(a,5.)*.10*mst;m=mix(m,mc,fo);}
   // mist lies in the valley at the foot of each range, thicker at dawn
   float lay=smoothstep(.012+.055*dawn,.0,e-(.020-k*.012)-.030*(ml-.35)*(1.+dawn))*(.22+.70*dawn);m=mix(m,mix(veil,fog.rgb,.45)*(1.+.25*dawn)+glow*pow(a,4.)*.10,lay);c=mix(c,m,w*air);}
  return c;}
@@ -139,7 +140,7 @@ float latSpan(float v){return v<wp.z?(wp.x-ang.z)/wp.z:v>wp.w?(ang.w-wp.y)/(1.-w
 float lampAt(vec3 P){return max(lampC,shopC.z*(1.-smoothstep(3.6,6.2,length(P.xz-shopC.xy))));}
 // lamplight on the place; once the shop is shut its own two bulbs are out and only one lamp behind the shutters is left
 vec3 lampTx(vec2 uv,vec3 P){vec3 c=texture2D(lamp,uv).rgb;c*=c;if(cl>.002&&indoor<.5){c*=1.-.92*cl*(1.-smoothstep(3.2,6.4,length(P.xz-shopC.xy)));vec2 q=(uv-clQ.xy)*clQ.zw,g=min(q,1.-q);if(min(g.x,g.y)>0.){vec3 b=textureLod(clS,q*clF.yz,0.).rgb;c=mix(c,b*b,cl*smoothstep(0.,.14,g.x)*smoothstep(0.,.14,g.y));}}return c;}
-float mistAt(float D,vec3 P){float f=1.-exp(-D*fog.w*(1.+3.5*exp(-max(P.y+1.2,0.)*.55)*fog.w*22.));return clamp(f*(.82+.30*n2(P.xz*.05+vec2(t*.03,0.))),0.,1.);}
+float mistAt(float D,vec3 P){float f=1.-exp(-D*fog.w*(1.+3.5*exp(-max(P.y+1.2,0.)*.55)*fog.w*22.));float up=smoothstep(70.,190.,D);if(up>0.){float y6=eye.y+(P.y-eye.y)/D*60.,fn=(1.-exp(-60.*fog.w*(1.+3.5*exp(-max(y6+1.2,0.)*.55)*fog.w*22.)))*mix(.40,1.,exp(-max(y6+5.,0.)*.11));f=mix(f,1.-(1.-fn)*(1.-(1.-exp(-D*fog.w*1.5))*mix(.20,1.,exp(-max(P.y+16.,0.)*.060))*(.80+.34*n2(P.xz*.012+vec2(t*.01,0.)))),up);}return clamp(f*(.82+.30*n2(P.xz*.05+vec2(t*.03,0.))),0.,1.);}
 // everything that depends on where the surface really is: cloud shade, live shadows, contact shade, mist
 void place(vec3 d,float D,out vec4 o,out float mi){vec3 P=eye+d*D;float shade=indoor>.5?1.:1.-.74*cloudAt(P.xz+keyD.xz/max(keyD.y,.12)*420.),own=D<26.?sh(P)*sha:0.,amb=1.;if(D<24.)for(int i=0;i<24;i++){vec3 q=P-con[i].xyz;float r=abs(con[i].w);amb*=1.-(con[i].w<0.?.30:.62)*exp(-dot(q.xz,q.xz)/(r*r))*(1.-smoothstep(.0,.30,abs(q.y)));}
  float gl=0.;if(stOn>.5&&D<26.){own=max(own,shB(P)*sha);vec2 q=(vec2(P.x,-P.z)-gBr.xy)*gBr.zw,w=min(q,1.-q);if(min(w.x,w.y)>0.){vec3 g=texture2D(gB,q).rgb;float f=smoothstep(.60,.10,abs(P.y-mix(gBh.x,gBh.y,g.b)))*smoothstep(0.,.06,min(w.x,w.y));amb*=mix(1.,min(1.,g.r*1.15),f);gl=g.g*g.g*1.5*f;}}
@@ -177,7 +178,8 @@ void main(){vec3 d=normalize(vr);vec2 ed=vec2(ang.y>3.14?.000005:.0002,.0002),uv
   // light coming down between the leaves: the same gaps all the way along the sun's direction
   if(beam>.004){vec3 x=normalize(cross(sunD,vec3(0.,1.,0.))),y=cross(x,sunD);float s=0.,j=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))),far=min(D,19.);for(int i=0;i<14;i++){float D1=2.2+(far-2.2)*(float(i)+j)/14.;vec3 q=eye+d*D1;vec2 u=vec2(dot(q,x),dot(q,y));float g=n2(u*1.55+vec2(t*.010,3.))*.7+n2(u*4.1+7.)*.3;s+=smoothstep(.58,.84,g)*(.35+.65*smoothstep(-.5,3.,q.y));}
    s*=max(0.,far-2.2)/210.;c+=sunC*vec3(1.,.90,.74)*s*beam*(.16+1.0*pow(sa,3.));}}
- vec3 h=indoor>.5?skyC*.9:heaven(d);if(indoor<.5)h=mix(h,fog.rgb*mix(vec3(1.),vec3(.85,.42,.18),eve),clamp(exp(-max(d.y,0.)*(9.-fog.w*90.))*min(1.,fog.w*26.+.12),0.,1.));h=ranges(d,h);c=mix(h,c,smoothstep(.0,1.,b.a));
+ vec3 h=indoor>.5?skyC*.9:heaven(d);if(indoor<.5)h=mix(h,fog.rgb*mix(vec3(1.),vec3(.85,.42,.18),eve),clamp(exp(-max(d.y,0.)*(9.-fog.w*90.))*min(1.,fog.w*26.+.12),0.,1.));h=ranges(d,h);if(d.y<-.03&&air>.01){float lo=smoothstep(-.03,-.075,d.y);vec3 wd=vec3(.030,.052,.022)*(skyC*1.1+sunC*.16)*(.6+.8*n2(vec2(atan(d.x,-d.z)*60.,d.y*90.)));h=mix(h,mix(wd,fog.rgb,clamp(1.-exp(-110.*fog.w),0.,1.)),lo);} // a gap in the land never shows sky
+ c=mix(h,c,smoothstep(.0,1.,b.a));
  c*=fade;gl_FragColor=vec4(c,1.);
  if(indoor>.5){float L=dot(gl_FragColor.rgb,vec3(.3,.6,.1))*expoK;gl_FragColor.rgb*=min(9.,pow(max(L,.0004)/.30,-.42));float mo=max(step(.30,P.z),1.-b.a)*step(.0001,oE);if(mo>.002)gl_FragColor.rgb=mix(gl_FragColor.rgb,beyond(d)*oE*fade,mo);}
  #include <tonemapping_fragment>
