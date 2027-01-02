@@ -1,16 +1,16 @@
 // Baan Mok Khram, live. Each place is a path-traced panorama split into layers (skylight, 16 sun positions, lamps, depth),
 // so the sun, clouds, moon, mist and lamps change in real time while live 3D people, animals and cloth stand inside it.
-import{nightSky}from'./sky.js?v=1798885590';
+import{nightSky}from'./sky.js?v=1798889825';
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798885590';
-import {Garment,Washing} from './cloth.js?v=1798885590';
-import {Animals} from './animals.js?v=1798885590';
-import {Folk} from './folk.js?v=1798885590';
-import {Stall} from './stall.js?v=1798885590';
-import {Film} from './film.js?v=1798885590';
-import {Cook,COOK} from './cook.js?v=1798885590';
-import {Fix,FIX,way} from './fix.js?v=1798885590';
-import {SHOP,shopOpen} from './day.js?v=1798885590';
+import {Body} from './body.js?v=1798889825';
+import {Garment,Washing} from './cloth.js?v=1798889825';
+import {Animals} from './animals.js?v=1798889825';
+import {Folk} from './folk.js?v=1798889825';
+import {Stall} from './stall.js?v=1798889825';
+import {Film} from './film.js?v=1798889825';
+import {Cook,COOK} from './cook.js?v=1798889825';
+import {Fix,FIX,way} from './fix.js?v=1798889825';
+import {SHOP,shopOpen} from './day.js?v=1798889825';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // measured light can dip below zero on the side facing away: keep the soft light that always reaches in there
 THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(/(vec3 shGetIrradianceAt[\s\S]*?)return result;/,'$1return max(result,shCoefficients[0]*.886227*.34);');
@@ -318,7 +318,7 @@ void main(){vec3 d=normalize(vr);vec2 ed=vec2(ang.y>3.14?.000005:.0002,.0002),uv
  // Holding still is for talking: the page listens for that itself
  // a tap on his bedroom window takes you in
  world.atWindow=(x,y)=>{if(VIEWS[world.view].area!=='village')return false;const p=pane.position.clone().project(cam);if(p.z>1)return false;const b=canvas.getBoundingClientRect();return Math.hypot((p.x*.5+.5)*b.width+b.left-x,(.5-p.y*.5)*b.height+b.top-y)<46};
- world.scale=1;world.zoomTo=1;const ZMIN=12,ZMAX=()=>Math.min(105,((cur?cur.hir-cur.lor:2.1)/R)/1.05);let auto=46;const fing=new Map();let glide=null,lead=null;const busyHand=()=>fing.size>0||!!glide;
+ world.scale=1;world.zoomTo=1;const ZMIN=12,ZMAX=()=>Math.min(world.view==='room'?105:88,((cur?cur.hir-cur.lor:2.1)/R)/1.05);let auto=46;const fing=new Map();let glide=null,lead=null;const busyHand=()=>fing.size>0||!!glide;
  // the zoom follows the fingers quickly, and drifts back slowly when he sets off for another task
  world.scaleBack=()=>{world.zoomTo=1;world.zr=1.7;world.user=0;glide=null};
  const grab=()=>{lead=null;if(fing.size===1){const[id,p]=[...fing][0];lead={id,x:p[0],y:p[1],t:p[2],far:0};glide={y:world.yaw,p:world.pitch,vy:0,vp:0,on:1}}else glide=null};
@@ -407,7 +407,9 @@ void main(){vec3 d=normalize(vr);vec2 ed=vec2(ang.y>3.14?.000005:.0002,.0002),uv
   {const C=U.con.value;let i=0;const put=(x,y,z,r)=>{if(i<24)C[i++].set(x,y,z,r)};if(here&&body&&st.mode!=='sleep'){for(const n of['LeftFoot','RightFoot']){const q=man.localToWorld(body.wp[n].clone().setZ(body.wp[n].z+.06));put(q.x,Math.max(q.y-.10,man.position.y),q.z,.15)}put(man.position.x,man.position.y,man.position.z,-.42)}cook.shade(put);fix.shade(put);folk.shade(put);for(const a of animals.all)if(a.o.visible)put(a.x,a.y,a.z,a.r);while(i<24)C[i++].set(0,-99,0,1)}
   const near=(cur.lamps||[]).map(q=>({p:B(...q[0]),e:q[1],c:q[2]})).sort((a,b)=>a.p.distanceTo(focus)-b.p.distanceTo(focus));lamps.forEach((l,i)=>{const q=near[i];l.intensity=q?q.e/(4*Math.PI*Math.PI)*lampHere(q.p.x,q.p.z)*(world.lampK??(E.inside||world.area==='farm'?1.25:mix(.8,1.25,world.byFire||0))):0;if(q){l.position.copy(q.p);l.color.setRGB(...q.c)}});
   // camera
-  world.user=Math.max(0,world.user-dt);const port=cam.aspect<1,ey=cur.eye,sl=st.mode==='sleep',e=world.zoom,vil=cur.n==='village';let ty,tp,fov;world.scale+=(world.zoomTo-world.scale)*(1-Math.exp(-dt*(world.zr||11)));
+  world.user=Math.max(0,world.user-dt);const port=cam.aspect<1,ey=cur.eye,sl=st.mode==='sleep',e=world.zoom,vil=cur.n==='village';let ty,tp,fov;
+  // how far back we stand: James chose half as wide again everywhere outdoors (2 Jan 2027, "2"); the bedroom is small and stays as it was
+  world.zoomTo=port&&world.view!=='room'?1.5:1;if(world.snap||world.snapL||world.lv!==world.view){world.scale=world.zoomTo;world.lv=world.view}
   if(world.view==='room'){const c=V(.98,.50,-2.62).lerp(V(.52,.55,-2.62),sl&&here?1-sm(.55,.95,world.scale):0).sub(ey);ty=Math.atan2(-c.x,-c.z);auto=port?64-22*e:46-10*e;fov=cl(auto*world.scale,ZMIN,ZMAX());if(e>.5&&sl&&here){const f=V(.52,.55,-2.62).sub(ey);ty=Math.atan2(-f.x,-f.z);c.copy(f)}tp=Math.atan2(c.y,Math.hypot(c.x,c.z))-(port?fov*R*.15:0)}
   else if(vil){
    // head to toe: the lens is chosen from how far away he is, and his feet rest just above the words. Zoomed right in, his face is kept in the picture instead
