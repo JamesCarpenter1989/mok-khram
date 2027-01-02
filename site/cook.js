@@ -1,8 +1,8 @@
 // Evening cooking: a tao ang lo (bucket charcoal stove), black sticky rice in a cone steamer, then banana-leaf parcels on a wire grill.
 // Self-contained: adds its props, his movements, the glow of the coals, steam, sparks and sound. world.js only calls the few hooks listed at the end of this file.
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798896362';
-import * as Beasts from './animals.js?v=1798896362';
+import {Body} from './body.js?v=1798910046';
+import * as Beasts from './animals.js?v=1798910046';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Qn=()=>new THREE.Quaternion(),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a),mj=u=>{u=cl(u);return u*u*u*(10+u*(6*u-15))};
 // where he sits (his feet), and when. Rice steams first; from TOAST the parcels are on the coals.
 export const COOK={p:[-2.58,.64],yaw:.96,coat:'hmong',area:'village',view:'house'},FROM=18.3,TOAST=19.4,TO=20.6,OUT=22.2;
@@ -188,7 +188,7 @@ void main(){`).replace(/\n if\((lampC|e\.z)>\.001\)c\+=(pow|lampTx)\([^\n]*/,s=>
   if(cooking&&!this.on){this.on=1;if(this.was&&this.phase!==this.want||!this.was)this.set(this.want);this.act=null;this.n=0;this.back=null;if(this.wm==='walk'){this.held={};this.setObj('fan',this.R.fan);this.q=['fanUp']}else{this.q=null;this.take('fan')}}
   if(!cooking&&this.on){this.on=0;this.held={};this.act=null;this.back={t:0};for(const n of['fan','tongs'])this.back[n]={p:this.items[n].position.clone(),q:this.items[n].quaternion.clone()};this.lidHome();if(this.phase!==this.want)this.set(this.want)}
   if(this.back){const b=this.back,u=mj(b.t=Math.min(1,b.t+dt/.6));for(const n of['fan','tongs']){const o=this.items[n],f=b[n],R=this.R[n];o.position.lerpVectors(f.p,R.p,u);o.position.y+=.06*Math.sin(u*Math.PI);o.quaternion.slerpQuaternions(f.q,R.q,u)}if(b.t>=1)this.back=null}this.wm=st.mode;
-  this.was=vis;if(!vis){this.top.intensity=this.mouth.intensity=0;this.U.emb.value.w=0;this.U.occN.value=0;this.vl.visible=this.sp.visible=false;return}
+  this.was=vis;if(!vis){this.top.intensity=this.mouth.intensity=0;this.U.emb.value.w=0;this.U.occN.value=0;this.vl.visible=this.sp.visible=false;if(this.fm)this.fm.visible=false;return}
   // things in his hands follow the hands exactly
   if(cooking&&body){man.updateMatrixWorld(true);for(const n in this.held){const c=this.held[n],o=this.items[n],hm=body.b[c.s+'Hand'].matrixWorld,hq=hm.clone().extractRotation(hm).multiply(new THREE.Matrix4()),R=Qn().setFromRotationMatrix(hq),P=V().setFromMatrixPosition(hm),ri=R.clone().invert();
      if(n==='fan'||n==='tongs'){ // canonical place in the palm

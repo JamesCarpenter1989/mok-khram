@@ -1,16 +1,16 @@
 // Baan Mok Khram, live. Each place is a path-traced panorama split into layers (skylight, 16 sun positions, lamps, depth),
 // so the sun, clouds, moon, mist and lamps change in real time while live 3D people, animals and cloth stand inside it.
-import{nightSky}from'./sky.js?v=1798896362';
+import{nightSky}from'./sky.js?v=1798910046';
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798896362';
-import {Garment,Washing} from './cloth.js?v=1798896362';
-import {Animals} from './animals.js?v=1798896362';
-import {Folk} from './folk.js?v=1798896362';
-import {Stall} from './stall.js?v=1798896362';
-import {Film} from './film.js?v=1798896362';
-import {Cook,COOK} from './cook.js?v=1798896362';
-import {Fix,FIX,way} from './fix.js?v=1798896362';
-import {SHOP,shopOpen} from './day.js?v=1798896362';
+import {Body} from './body.js?v=1798910046';
+import {Garment,Washing} from './cloth.js?v=1798910046';
+import {Animals} from './animals.js?v=1798910046';
+import {Folk} from './folk.js?v=1798910046';
+import {Stall} from './stall.js?v=1798910046';
+import {Film} from './film.js?v=1798910046';
+import {Cook,COOK} from './cook.js?v=1798910046';
+import {Fix,FIX,way} from './fix.js?v=1798910046';
+import {SHOP,shopOpen} from './day.js?v=1798910046';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // measured light can dip below zero on the side facing away: keep the soft light that always reaches in there
 THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(/(vec3 shGetIrradianceAt[\s\S]*?)return result;/,'$1return max(result,shCoefficients[0]*.886227*.34);');
