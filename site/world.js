@@ -1,16 +1,16 @@
 // Baan Mok Khram, live. Each place is a path-traced panorama split into layers (skylight, 16 sun positions, lamps, depth),
 // so the sun, clouds, moon, mist and lamps change in real time while live 3D people, animals and cloth stand inside it.
-import{nightSky}from'./sky.js?v=1798920371';
+import{nightSky}from'./sky.js?v=1798921929';
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798920371';
-import {Garment,Washing} from './cloth.js?v=1798920371';
-import {Animals} from './animals.js?v=1798920371';
-import {Folk} from './folk.js?v=1798920371';
-import {Stall} from './stall.js?v=1798920371';
-import {Film} from './film.js?v=1798920371';
-import {Cook,COOK} from './cook.js?v=1798920371';
-import {Fix,FIX,way} from './fix.js?v=1798920371';
-import {SHOP,shopOpen} from './day.js?v=1798920371';
+import {Body} from './body.js?v=1798921929';
+import {Garment,Washing} from './cloth.js?v=1798921929';
+import {Animals} from './animals.js?v=1798921929';
+import {Folk} from './folk.js?v=1798921929';
+import {Stall} from './stall.js?v=1798921929';
+import {Film} from './film.js?v=1798921929';
+import {Cook,COOK} from './cook.js?v=1798921929';
+import {Fix,FIX,way} from './fix.js?v=1798921929';
+import {SHOP,shopOpen} from './day.js?v=1798921929';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),R=Math.PI/180,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t,B=(x,y,z)=>V(x,z,-y);
 // measured light can dip below zero on the side facing away: keep the soft light that always reaches in there
 THREE.ShaderChunk.lights_pars_begin=THREE.ShaderChunk.lights_pars_begin.replace(/(vec3 shGetIrradianceAt[\s\S]*?)return result;/,'$1return max(result,shCoefficients[0]*.886227*.34);');
@@ -322,8 +322,8 @@ void main(){vec3 d=normalize(vr);vec2 ed=vec2(ang.y>3.14?.000005:.0002,.0002),uv
  world.scale=1;world.zoomTo=1;const ZMIN=12,ZMAX=()=>Math.min(world.view==='room'?105:88,((cur?cur.hir-cur.lor:2.1)/R)/1.05);let auto=46;const fing=new Map();let glide=null,lead=null;const busyHand=()=>fing.size>0||!!glide;
  // the zoom follows the fingers quickly, and drifts back slowly when he sets off for another task
  world.scaleBack=()=>{world.zoomTo=1;world.zr=1.7;world.user=0;glide=null};
- // a small pinch, up to a fifth closer. It stays while he looks at the same thing and eases out once the view has turned a third of a screen away
- const PZ=1.2,pz=world.pz={v:1,to:1,d0:0,z0:1,yaw:0,pitch:0,him:0,view:''},gap=()=>{const[a,b]=[...fing.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
+ // a small pinch, up to 40% closer (James: 20% was too little). It stays while he looks at the same thing and eases out once the view has turned a third of a screen away
+ const PZ=1.4,pz=world.pz={v:1,to:1,d0:0,z0:1,yaw:0,pitch:0,him:0,view:''},gap=()=>{const[a,b]=[...fing.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
  const grab=()=>{if(fing.size===2){pz.d0=Math.max(40,gap());pz.z0=pz.v}else if(pz.d0){pz.d0=0;if(pz.to<1.02)pz.to=1}lead=null;if(fing.size===1){const[id,p]=[...fing][0];lead={id,x:p[0],y:p[1],t:p[2],far:0};glide={y:world.yaw,p:world.pitch,vy:0,vp:0,on:1}}else glide=null};
  world.regrab=()=>grab();
  // the road to the next place: is it in front of you, and was it what you tapped. view.json says where it lies, in scene degrees

@@ -1,10 +1,10 @@
 // Some afternoons he mends his motorbike instead of splitting wood: an old step-through on its stand, leg guard off, tools about.
 // Uses the same seat, hands and glances as the cooking (cook.js). world.js calls go, step, shade and frame.
 import * as THREE from 'three';
-import {Body} from './body.js?v=1798920371';
-import {Cook} from './cook.js?v=1798920371';
-import * as Beasts from './animals.js?v=1798920371';
-import {day,today} from './day.js?v=1798920371';
+import {Body} from './body.js?v=1798921929';
+import {Cook} from './cook.js?v=1798921929';
+import * as Beasts from './animals.js?v=1798921929';
+import {day,today} from './day.js?v=1798921929';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Qn=()=>new THREE.Quaternion(),cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),mix=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a),mj=u=>{u=cl(u);return u*u*u*(10+u*(6*u-15))},sm=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},basis=(x,y,z)=>new THREE.Matrix4().makeBasis(x,y,z);
 const L=self.FIXL||{}; // only ever set by the test page
 export const FIX={p:L.p||[-8.7,1.5],yaw:L.yaw??-.25,coat:'camo',area:'village',view:'house'};
